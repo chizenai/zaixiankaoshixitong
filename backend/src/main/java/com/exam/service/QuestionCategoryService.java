@@ -32,16 +32,20 @@ public class QuestionCategoryService {
         category.setCreatorId(user.getUserId());
         
         Integer newSort = category.getSort();
-        if (newSort == null) {
-            newSort = 0;
+        if (newSort == null || newSort < 0) {
+            Long maxSort = categoryMapper.selectCount(
+                    new LambdaQueryWrapper<QuestionCategory>()
+            );
+            newSort = maxSort.intValue();
+            category.setSort(newSort);
         }
         
-        QuestionCategory exist = categoryMapper.selectOne(
+        Long count = categoryMapper.selectCount(
                 new LambdaQueryWrapper<QuestionCategory>()
                         .eq(QuestionCategory::getSort, newSort)
         );
         
-        if (exist != null) {
+        if (count > 0) {
             categoryMapper.update(null,
                     new LambdaUpdateWrapper<QuestionCategory>()
                             .ge(QuestionCategory::getSort, newSort)
@@ -61,8 +65,9 @@ public class QuestionCategoryService {
         }
         
         Integer newSort = category.getSort();
-        if (newSort == null) {
+        if (newSort == null || newSort < 0) {
             newSort = 0;
+            category.setSort(newSort);
         }
         
         Integer oldSort = oldCategory.getSort();
@@ -71,13 +76,13 @@ public class QuestionCategoryService {
         }
         
         if (!newSort.equals(oldSort)) {
-            QuestionCategory exist = categoryMapper.selectOne(
+            Long count = categoryMapper.selectCount(
                     new LambdaQueryWrapper<QuestionCategory>()
                             .eq(QuestionCategory::getSort, newSort)
                             .ne(QuestionCategory::getId, category.getId())
             );
             
-            if (exist != null) {
+            if (count > 0) {
                 if (newSort < oldSort) {
                     categoryMapper.update(null,
                             new LambdaUpdateWrapper<QuestionCategory>()
