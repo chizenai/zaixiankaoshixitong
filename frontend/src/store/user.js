@@ -30,11 +30,18 @@ export const useUserStore = defineStore('user', () => {
   }
   
   const getUserInfoAction = async () => {
-    const res = await getUserInfo()
-    if (res.code === 200) {
-      setUserInfo(res.data)
+    try {
+      const res = await getUserInfo()
+      if (res.code === 200) {
+        setUserInfo(res.data)
+      }
+      return res
+    } catch (error) {
+      console.error('获取用户信息失败:', error)
+      clearToken()
+      setUserInfo(null)
+      return { code: 500, message: '获取用户信息失败' }
     }
-    return res
   }
   
   const logoutAction = async () => {

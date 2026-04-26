@@ -1,13 +1,12 @@
 package com.exam.service;
 
-import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.exam.common.Result;
 import com.exam.dto.AnswerDTO;
 import com.exam.entity.*;
 import com.exam.mapper.*;
 import com.exam.security.UserPrincipal;
-import jakarta.annotation.PostConstruct;
+import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;

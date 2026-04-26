@@ -102,7 +102,7 @@ router.beforeEach(async (to, from, next) => {
   
   if (to.path === '/login') {
     if (token) {
-      next('/')
+      next('/dashboard')
     } else {
       next()
     }
@@ -110,19 +110,28 @@ router.beforeEach(async (to, from, next) => {
     if (!token) {
       next('/login')
     } else {
-      if (!userStore.userInfo) {
-        await userStore.getUserInfo()
-      }
-      
-      if (to.meta.roles && to.meta.roles.length > 0) {
-        const hasRole = to.meta.roles.includes(userStore.userInfo?.role)
-        if (!hasRole) {
-          next('/dashboard')
+      try {
+        if (!userStore.userInfo) {
+          const res = await userStore.getUserInfoAction()
+          if (res.code !== 200) {
+            next('/login')
+            return
+          }
+        }
+        
+        if (to.meta.roles && to.meta.roles.length > 0) {
+          const hasRole = to.meta.roles.includes(userStore.userInfo?.role)
+          if (!hasRole) {
+            next('/dashboard')
+          } else {
+            next()
+          }
         } else {
           next()
         }
-      } else {
-        next()
+      } catch (error) {
+        console.error('路由守卫错误:', error)
+        next('/login')
       }
     }
   }
