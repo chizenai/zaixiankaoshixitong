@@ -45,6 +45,7 @@ com\exam\util\JwtUtil.class
 com\exam\service\ExamTemplateService.class
 com\exam\service\ExamAnswerService$DraftCacheEntry.class
 com\exam\config\SecurityConfig.class
+com\exam\config\DataInitializer.class
 com\exam\security\UserPrincipal.class
 com\exam\mapper\ExamTemplateMapper.class
 com\exam\entity\ExamQuestion.class

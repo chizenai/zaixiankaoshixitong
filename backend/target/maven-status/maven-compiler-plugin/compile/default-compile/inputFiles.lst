@@ -23,6 +23,7 @@ D:\xm\新建文件夹\zaixiankaoshixitong\backend\src\main\java\com\exam\control
 D:\xm\新建文件夹\zaixiankaoshixitong\backend\src\main\java\com\exam\dto\PasswordDTO.java
 D:\xm\新建文件夹\zaixiankaoshixitong\backend\src\main\java\com\exam\controller\QuestionController.java
 D:\xm\新建文件夹\zaixiankaoshixitong\backend\src\main\java\com\exam\mapper\QuestionCategoryMapper.java
+D:\xm\新建文件夹\zaixiankaoshixitong\backend\src\main\java\com\exam\config\DataInitializer.java
 D:\xm\新建文件夹\zaixiankaoshixitong\backend\src\main\java\com\exam\service\AuthService.java
 D:\xm\新建文件夹\zaixiankaoshixitong\backend\src\main\java\com\exam\controller\AuthController.java
 D:\xm\新建文件夹\zaixiankaoshixitong\backend\src\main\java\com\exam\service\ExamTemplateService.java
