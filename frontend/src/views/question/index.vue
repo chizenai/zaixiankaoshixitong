@@ -236,7 +236,17 @@ const fetchCategoryList = async () => {
 const fetchData = async () => {
   loading.value = true
   try {
-    const res = await getQuestionList(queryForm)
+    const params = { ...queryForm }
+    if (params.type === undefined || params.type === null) {
+      delete params.type
+    }
+    if (params.difficulty === undefined || params.difficulty === null) {
+      delete params.difficulty
+    }
+    if (params.categoryId === undefined || params.categoryId === null) {
+      delete params.categoryId
+    }
+    const res = await getQuestionList(params)
     if (res.code === 200) {
       tableData.value = res.data?.records || []
       total.value = res.data?.total || 0

@@ -106,7 +106,7 @@ const userStore = useUserStore()
 
 const activeMenu = computed(() => route.path)
 
-const handleCommand = (command) => {
+const handleCommand = async (command) => {
   if (command === 'profile') {
     router.push('/profile')
   } else if (command === 'logout') {
@@ -114,8 +114,8 @@ const handleCommand = (command) => {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
       type: 'warning'
-    }).then(() => {
-      userStore.logoutAction()
+    }).then(async () => {
+      await userStore.logoutAction()
       router.push('/login')
     })
   }
