@@ -2,26 +2,30 @@
   <div>
     <h2 style="margin-bottom: 20px; color: #303133;">个人中心</h2>
     
-    <el-row :gutter="20">
+    <el-row :gutter="20" class="profile-row">
       <el-col :span="8">
-        <div class="card-container" style="min-height: 400px;">
-          <div style="text-align: center; padding: 20px;">
-            <el-avatar :size="80" style="background: #409eff; margin-bottom: 16px;">
-              {{ userInfo?.nickname?.charAt(0) || 'U' }}
-            </el-avatar>
-            <h3 style="margin-bottom: 8px;">{{ userInfo?.nickname || '-' }}</h3>
-            <p style="color: #909399; margin-bottom: 16px;">{{ userInfo?.username }}</p>
-            <el-tag :type="roleTag.type" size="large">
-              {{ roleTag.label }}
-            </el-tag>
-          </div>
-        </div>
+        <el-tabs v-model="leftTab" class="left-tabs">
+          <el-tab-pane label="个人信息" name="info">
+            <div class="card-container profile-card" style="min-height: 400px;">
+              <div style="text-align: center; padding: 20px;">
+                <el-avatar :size="80" style="background: #409eff; margin-bottom: 16px;">
+                  {{ userInfo?.nickname?.charAt(0) || 'U' }}
+                </el-avatar>
+                <h3 style="margin-bottom: 8px;">{{ userInfo?.nickname || '-' }}</h3>
+                <p style="color: #909399; margin-bottom: 16px;">{{ userInfo?.username }}</p>
+                <el-tag :type="roleTag.type" size="large">
+                  {{ roleTag.label }}
+                </el-tag>
+              </div>
+            </div>
+          </el-tab-pane>
+        </el-tabs>
       </el-col>
       
       <el-col :span="16">
         <el-tabs v-model="activeTab">
           <el-tab-pane label="基本信息" name="info">
-            <div class="card-container" style="min-height: 400px;">
+            <div class="card-container profile-card" style="min-height: 400px;">
               <el-form :model="infoForm" :rules="infoRules" ref="infoFormRef" label-width="100px">
                 <el-form-item label="昵称" prop="nickname">
                   <el-input v-model="infoForm.nickname" placeholder="请输入昵称" />
@@ -49,7 +53,7 @@
           </el-tab-pane>
           
           <el-tab-pane label="修改密码" name="password">
-            <div class="card-container" style="min-height: 400px;">
+            <div class="card-container profile-card" style="min-height: 400px;">
               <el-form :model="passwordForm" :rules="passwordRules" ref="passwordFormRef" label-width="100px" style="max-width: 400px;">
                 <el-form-item label="原密码" prop="oldPassword">
                   <el-input v-model="passwordForm.oldPassword" type="password" placeholder="请输入原密码" show-password />
@@ -82,6 +86,7 @@ import { updateProfile, changePassword } from '@/api/user'
 
 const userStore = useUserStore()
 const activeTab = ref('info')
+const leftTab = ref('info')
 const infoFormRef = ref(null)
 const passwordFormRef = ref(null)
 const infoLoading = ref(false)

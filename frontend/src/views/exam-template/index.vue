@@ -74,16 +74,16 @@
         
         <el-divider content-position="left">组卷规则</el-divider>
         
-        <div v-for="(rule, index) in rules" :key="index" style="margin-bottom: 16px; padding: 16px; background: #f5f7fa; border-radius: 4px;">
+        <div v-for="(rule, index) in rules" :key="index" class="rule-item-container">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
             <span style="font-weight: 600;">规则 {{ index + 1 }}</span>
             <el-button type="danger" link @click="rules.splice(index, 1)" v-if="rules.length > 1">
               删除
             </el-button>
           </div>
-          <el-row :gutter="20">
-            <el-col :span="7">
-              <el-form-item label="题型">
+          <el-row :gutter="15">
+            <el-col :span="6">
+              <el-form-item label="题型" class="rule-form-item">
                 <el-select v-model="rule.questionType" placeholder="选择题型" clearable style="width: 100%;">
                   <el-option label="单选题" :value="1" />
                   <el-option label="多选题" :value="2" />
@@ -95,7 +95,7 @@
               </el-form-item>
             </el-col>
             <el-col :span="5">
-              <el-form-item label="难度">
+              <el-form-item label="难度" class="rule-form-item">
                 <el-select v-model="rule.difficulty" placeholder="选择难度" clearable style="width: 100%;">
                   <el-option label="简单" :value="1" />
                   <el-option label="中等" :value="2" />
@@ -104,12 +104,12 @@
               </el-form-item>
             </el-col>
             <el-col :span="6">
-              <el-form-item label="题目数量">
+              <el-form-item label="题目数量" class="rule-form-item">
                 <el-input-number v-model="rule.count" :min="1" :max="100" controls-position="right" class="rule-input-number" />
               </el-form-item>
             </el-col>
-            <el-col :span="6">
-              <el-form-item label="每题分数">
+            <el-col :span="7">
+              <el-form-item label="每题分数" class="rule-form-item">
                 <el-input-number v-model="rule.scorePerQuestion" :min="1" :max="100" controls-position="right" class="rule-input-number" />
               </el-form-item>
             </el-col>

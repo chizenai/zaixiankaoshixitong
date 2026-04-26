@@ -171,3 +171,42 @@
 .rule-input-number {
   width: 100%;
 }
+
+.rule-item-container {
+  margin-bottom: 16px;
+  padding: 16px;
+  background: #f5f7fa;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.rule-form-item {
+  margin-bottom: 0;
+}
+
+.rule-form-item .el-form-item__label {
+  width: 70px !important;
+  padding: 0 8px 0 0;
+}
+
+.rule-form-item .el-form-item__content {
+  margin-left: 70px !important;
+  line-height: 32px;
+}
+
+.profile-row .el-tabs__header {
+  margin-bottom: 0;
+}
+
+.profile-row .el-tabs__content {
+  padding: 0;
+}
+
+.profile-card {
+  margin-top: 0;
+  border-radius: 0 0 4px 4px;
+}
+
+.left-tabs .el-tabs__nav-wrap::after {
+  background-color: transparent;
+}
