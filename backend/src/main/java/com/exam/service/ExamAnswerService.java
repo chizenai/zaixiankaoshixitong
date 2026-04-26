@@ -2,25 +2,24 @@ package com.exam.service;
 
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.exam.common.Result;
 import com.exam.dto.AnswerDTO;
 import com.exam.entity.*;
 import com.exam.mapper.*;
 import com.exam.security.UserPrincipal;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.TimeUnit;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -34,10 +33,69 @@ public class ExamAnswerService {
     private final DraftMapper draftMapper;
     private final QuestionMapper questionMapper;
     private final ExamQuestionMapper examQuestionMapper;
-    private final RedisTemplate<String, Object> redisTemplate;
     
-    private static final String ANSWER_CACHE_KEY = "exam:answer:";
-    private static final String DRAFT_CACHE_KEY = "exam:draft:";
+    private final ConcurrentMap<String, AnswerCacheEntry> answerCache = new ConcurrentHashMap<>();
+    private final ConcurrentMap<String, DraftCacheEntry> draftCache = new ConcurrentHashMap<>();
+    
+    private static final long CACHE_EXPIRE_MS = 2 * 60 * 60 * 1000;
+    
+    @Data
+    private static class AnswerCacheEntry {
+        Long examId;
+        Long questionId;
+        Long userId;
+        String userAnswer;
+        long saveTime;
+        
+        public AnswerCacheEntry(Long examId, Long questionId, Long userId, String userAnswer) {
+            this.examId = examId;
+            this.questionId = questionId;
+            this.userId = userId;
+            this.userAnswer = userAnswer;
+            this.saveTime = System.currentTimeMillis();
+        }
+        
+        public boolean isExpired() {
+            return System.currentTimeMillis() - saveTime > CACHE_EXPIRE_MS;
+        }
+    }
+    
+    @Data
+    private static class DraftCacheEntry {
+        Long examId;
+        Long questionId;
+        Long userId;
+        String content;
+        long saveTime;
+        
+        public DraftCacheEntry(Long examId, Long questionId, Long userId, String content) {
+            this.examId = examId;
+            this.questionId = questionId;
+            this.userId = userId;
+            this.content = content;
+            this.saveTime = System.currentTimeMillis();
+        }
+        
+        public boolean isExpired() {
+            return System.currentTimeMillis() - saveTime > CACHE_EXPIRE_MS;
+        }
+    }
+    
+    private String getAnswerKey(Long userId, Long examId, Long questionId) {
+        return userId + ":" + examId + ":" + questionId;
+    }
+    
+    private String getDraftKey(Long userId, Long examId, Long questionId) {
+        return userId + ":" + examId + ":" + questionId;
+    }
+    
+    @Scheduled(fixedRate = 60000)
+    public void cleanExpiredCache() {
+        long now = System.currentTimeMillis();
+        answerCache.entrySet().removeIf(entry -> entry.getValue().isExpired());
+        draftCache.entrySet().removeIf(entry -> entry.getValue().isExpired());
+        log.debug("清理过期缓存完成");
+    }
     
     @Transactional
     public Result<ExamRecord> startExam(Long examId, UserPrincipal user) {
@@ -81,16 +139,16 @@ public class ExamAnswerService {
     }
     
     public Result<Void> saveAnswer(AnswerDTO answerDTO, UserPrincipal user) {
-        String cacheKey = ANSWER_CACHE_KEY + user.getUserId() + ":" + answerDTO.getExamId() + ":" + answerDTO.getQuestionId();
+        String cacheKey = getAnswerKey(user.getUserId(), answerDTO.getExamId(), answerDTO.getQuestionId());
         
-        Map<String, Object> answerData = new HashMap<>();
-        answerData.put("examId", answerDTO.getExamId());
-        answerData.put("questionId", answerDTO.getQuestionId());
-        answerData.put("userId", user.getUserId());
-        answerData.put("userAnswer", answerDTO.getUserAnswer());
-        answerData.put("saveTime", System.currentTimeMillis());
+        AnswerCacheEntry entry = new AnswerCacheEntry(
+                answerDTO.getExamId(),
+                answerDTO.getQuestionId(),
+                user.getUserId(),
+                answerDTO.getUserAnswer()
+        );
         
-        redisTemplate.opsForValue().set(cacheKey, answerData, 2, TimeUnit.HOURS);
+        answerCache.put(cacheKey, entry);
         
         log.info("用户{}保存题目{}答案: {}", user.getUserId(), answerDTO.getQuestionId(), answerDTO.getUserAnswer());
         
@@ -98,16 +156,16 @@ public class ExamAnswerService {
     }
     
     public Result<Void> saveDraft(AnswerDTO answerDTO, UserPrincipal user) {
-        String cacheKey = DRAFT_CACHE_KEY + user.getUserId() + ":" + answerDTO.getExamId() + ":" + answerDTO.getQuestionId();
+        String cacheKey = getDraftKey(user.getUserId(), answerDTO.getExamId(), answerDTO.getQuestionId());
         
-        Map<String, Object> draftData = new HashMap<>();
-        draftData.put("examId", answerDTO.getExamId());
-        draftData.put("questionId", answerDTO.getQuestionId());
-        draftData.put("userId", user.getUserId());
-        draftData.put("content", answerDTO.getDraft());
-        draftData.put("saveTime", System.currentTimeMillis());
+        DraftCacheEntry entry = new DraftCacheEntry(
+                answerDTO.getExamId(),
+                answerDTO.getQuestionId(),
+                user.getUserId(),
+                answerDTO.getDraft()
+        );
         
-        redisTemplate.opsForValue().set(cacheKey, draftData, 2, TimeUnit.HOURS);
+        draftCache.put(cacheKey, entry);
         
         Draft draft = draftMapper.selectOne(
                 new LambdaQueryWrapper<Draft>()
@@ -132,8 +190,12 @@ public class ExamAnswerService {
     }
     
     public Result<Map<String, Object>> getProgress(Long examId, UserPrincipal user) {
-        String answerPattern = ANSWER_CACHE_KEY + user.getUserId() + ":" + examId + ":*";
-        Set<String> answerKeys = redisTemplate.keys(answerPattern);
+        String prefix = user.getUserId() + ":" + examId + ":";
+        
+        long answeredCount = answerCache.entrySet().stream()
+                .filter(entry -> entry.getKey().startsWith(prefix))
+                .filter(entry -> entry.getValue().getUserAnswer() != null && !entry.getValue().getUserAnswer().isEmpty())
+                .count();
         
         List<ExamQuestion> examQuestions = examQuestionMapper.selectList(
                 new LambdaQueryWrapper<ExamQuestion>()
@@ -141,7 +203,7 @@ public class ExamAnswerService {
         );
         
         int total = examQuestions.size();
-        int answered = answerKeys != null ? answerKeys.size() : 0;
+        int answered = (int) answeredCount;
         
         Map<String, Object> result = new HashMap<>();
         result.put("total", total);
@@ -167,8 +229,7 @@ public class ExamAnswerService {
             return Result.success(record);
         }
         
-        String answerPattern = ANSWER_CACHE_KEY + user.getUserId() + ":" + examId + ":*";
-        Set<String> answerKeys = redisTemplate.keys(answerPattern);
+        String prefix = user.getUserId() + ":" + examId + ":";
         
         List<ExamQuestion> examQuestions = examQuestionMapper.selectList(
                 new LambdaQueryWrapper<ExamQuestion>()
@@ -176,7 +237,7 @@ public class ExamAnswerService {
         );
         
         Map<Long, Integer> scoreMap = examQuestions.stream()
-                .collect(java.util.stream.Collectors.toMap(
+                .collect(Collectors.toMap(
                         ExamQuestion::getQuestionId,
                         ExamQuestion::getScore
                 ));
@@ -187,7 +248,7 @@ public class ExamAnswerService {
         
         List<Question> questions = questionMapper.selectBatchIds(questionIds);
         Map<Long, Question> questionMap = questions.stream()
-                .collect(java.util.stream.Collectors.toMap(
+                .collect(Collectors.toMap(
                         Question::getId,
                         q -> q
                 ));
@@ -197,10 +258,10 @@ public class ExamAnswerService {
         int wrongCount = 0;
         
         for (Long questionId : questionIds) {
-            String cacheKey = ANSWER_CACHE_KEY + user.getUserId() + ":" + examId + ":" + questionId;
-            Map<?, ?> answerData = (Map<?, ?>) redisTemplate.opsForValue().get(cacheKey);
+            String cacheKey = getAnswerKey(user.getUserId(), examId, questionId);
+            AnswerCacheEntry cacheEntry = answerCache.get(cacheKey);
             
-            String userAnswer = answerData != null ? (String) answerData.get("userAnswer") : null;
+            String userAnswer = cacheEntry != null ? cacheEntry.getUserAnswer() : null;
             Question question = questionMap.get(questionId);
             String correctAnswer = question != null ? question.getAnswer() : null;
             Integer questionScore = scoreMap.getOrDefault(questionId, 0);
@@ -272,15 +333,8 @@ public class ExamAnswerService {
         
         examRecordMapper.updateById(record);
         
-        if (answerKeys != null) {
-            redisTemplate.delete(answerKeys);
-        }
-        
-        String draftPattern = DRAFT_CACHE_KEY + user.getUserId() + ":" + examId + ":*";
-        Set<String> draftKeys = redisTemplate.keys(draftPattern);
-        if (draftKeys != null) {
-            redisTemplate.delete(draftKeys);
-        }
+        answerCache.entrySet().removeIf(entry -> entry.getKey().startsWith(prefix));
+        draftCache.entrySet().removeIf(entry -> entry.getKey().startsWith(prefix));
         
         return Result.success(record, "提交成功");
     }
