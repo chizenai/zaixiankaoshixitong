@@ -140,7 +140,7 @@
 <script setup>
 import { reactive, ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { getExamList, createExam, updateExam, publishExam, deleteExam, getExamQuestions, getExamTemplateList } from '@/api/exam'
+import { getExamList, createExam, createExamFromTemplate, updateExam, publishExam, deleteExam, getExamQuestions, getExamTemplateList } from '@/api/exam'
 import dayjs from 'dayjs'
 
 const loading = ref(false)
@@ -308,7 +308,7 @@ const handleSubmit = async () => {
       res = await updateExam(data)
     } else {
       if (form.templateId) {
-        res = await createExam(form.templateId, data)
+        res = await createExamFromTemplate(form.templateId, data)
       } else {
         res = await createExam(data)
       }

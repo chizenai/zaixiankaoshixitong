@@ -156,3 +156,18 @@
   font-size: 14px;
   opacity: 0.9;
 }
+
+.rule-input-number .el-input__inner {
+  text-align: center;
+  font-size: 16px;
+  padding: 0 30px;
+}
+
+.rule-input-number .el-input-number__decrease,
+.rule-input-number .el-input-number__increase {
+  width: 36px;
+}
+
+.rule-input-number {
+  width: 100%;
+}

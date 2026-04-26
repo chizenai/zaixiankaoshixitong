@@ -4,7 +4,7 @@
     
     <el-row :gutter="20">
       <el-col :span="8">
-        <div class="card-container">
+        <div class="card-container" style="min-height: 400px;">
           <div style="text-align: center; padding: 20px;">
             <el-avatar :size="80" style="background: #409eff; margin-bottom: 16px;">
               {{ userInfo?.nickname?.charAt(0) || 'U' }}
@@ -21,7 +21,7 @@
       <el-col :span="16">
         <el-tabs v-model="activeTab">
           <el-tab-pane label="基本信息" name="info">
-            <div class="card-container">
+            <div class="card-container" style="min-height: 400px;">
               <el-form :model="infoForm" :rules="infoRules" ref="infoFormRef" label-width="100px">
                 <el-form-item label="昵称" prop="nickname">
                   <el-input v-model="infoForm.nickname" placeholder="请输入昵称" />
@@ -49,7 +49,7 @@
           </el-tab-pane>
           
           <el-tab-pane label="修改密码" name="password">
-            <div class="card-container">
+            <div class="card-container" style="min-height: 400px;">
               <el-form :model="passwordForm" :rules="passwordRules" ref="passwordFormRef" label-width="100px" style="max-width: 400px;">
                 <el-form-item label="原密码" prop="oldPassword">
                   <el-input v-model="passwordForm.oldPassword" type="password" placeholder="请输入原密码" show-password />

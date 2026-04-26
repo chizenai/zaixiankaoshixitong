@@ -81,8 +81,8 @@
               删除
             </el-button>
           </div>
-          <el-row :gutter="16">
-            <el-col :span="6">
+          <el-row :gutter="20">
+            <el-col :span="7">
               <el-form-item label="题型">
                 <el-select v-model="rule.questionType" placeholder="选择题型" clearable style="width: 100%;">
                   <el-option label="单选题" :value="1" />
@@ -94,7 +94,7 @@
                 </el-select>
               </el-form-item>
             </el-col>
-            <el-col :span="6">
+            <el-col :span="5">
               <el-form-item label="难度">
                 <el-select v-model="rule.difficulty" placeholder="选择难度" clearable style="width: 100%;">
                   <el-option label="简单" :value="1" />
@@ -105,12 +105,12 @@
             </el-col>
             <el-col :span="6">
               <el-form-item label="题目数量">
-                <el-input-number v-model="rule.count" :min="1" :max="100" style="width: 100%;" />
+                <el-input-number v-model="rule.count" :min="1" :max="100" controls-position="right" class="rule-input-number" />
               </el-form-item>
             </el-col>
             <el-col :span="6">
               <el-form-item label="每题分数">
-                <el-input-number v-model="rule.scorePerQuestion" :min="1" :max="100" style="width: 100%;" />
+                <el-input-number v-model="rule.scorePerQuestion" :min="1" :max="100" controls-position="right" class="rule-input-number" />
               </el-form-item>
             </el-col>
           </el-row>
