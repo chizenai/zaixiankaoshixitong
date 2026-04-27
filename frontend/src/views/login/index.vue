@@ -66,7 +66,7 @@
 </template>
 
 <script setup>
-import { reactive, ref, watch, onMounted } from 'vue'
+import { reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/store/user'
 import { ElMessage } from 'element-plus'
@@ -76,7 +76,7 @@ const router = useRouter()
 const userStore = useUserStore()
 const formRef = ref(null)
 const loading = ref(false)
-const showCaptcha = ref(true)
+const showCaptcha = ref(false)
 const captchaImage = ref('')
 const captchaUuid = ref('')
 
@@ -102,12 +102,6 @@ const refreshCaptcha = async () => {
     console.error('获取验证码失败:', error)
   }
 }
-
-onMounted(() => {
-  if (showCaptcha.value) {
-    refreshCaptcha()
-  }
-})
 
 const handleUsernameBlur = async () => {
   if (!loginForm.username || loginForm.username.trim() === '') {
