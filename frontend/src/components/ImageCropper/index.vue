@@ -136,8 +136,8 @@
 <script setup>
 import { ref, reactive, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import 'vue-cropper/dist/index.css'
 import { VueCropper } from 'vue-cropper'
+import 'vue-cropper/dist/index.css'
 
 const props = defineProps({
   modelValue: {
