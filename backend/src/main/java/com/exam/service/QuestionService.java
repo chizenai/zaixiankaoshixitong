@@ -42,7 +42,12 @@ public class QuestionService {
         }
         
         if (StringUtils.hasText(queryDTO.getKeyword())) {
-            wrapper.like(Question::getTitle, queryDTO.getKeyword());
+            String keyword = queryDTO.getKeyword();
+            wrapper.and(w -> w
+                .like(Question::getTitle, keyword)
+                .or().like(Question::getOptions, keyword)
+                .or().like(Question::getKnowledgePoint, keyword)
+            );
         }
         
         if (StringUtils.hasText(queryDTO.getKnowledgePoint())) {
@@ -115,6 +120,28 @@ public class QuestionService {
     @Transactional
     public Result<Void> batchDelete(List<Long> ids) {
         questionMapper.deleteBatchIds(ids);
+        return Result.success();
+    }
+    
+    @Transactional
+    public Result<Void> batchUpdateCategory(List<Long> ids, Long categoryId) {
+        if (ids == null || ids.isEmpty() || categoryId == null) {
+            return Result.error(400, "参数错误");
+        }
+        
+        QuestionCategory category = categoryMapper.selectById(categoryId);
+        if (category == null) {
+            return Result.error(3002, "分类不存在");
+        }
+        
+        Question update = new Question();
+        update.setCategoryId(categoryId);
+        update.setCategoryName(category.getName());
+        
+        LambdaQueryWrapper<Question> wrapper = new LambdaQueryWrapper<>();
+        wrapper.in(Question::getId, ids);
+        
+        questionMapper.update(update, wrapper);
         return Result.success();
     }
     

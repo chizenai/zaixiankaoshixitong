@@ -3,6 +3,7 @@ package com.exam.controller;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.exam.annotation.LogOperation;
 import com.exam.common.Result;
+import com.exam.dto.BatchUpdateCategoryDTO;
 import com.exam.dto.QuestionQueryDTO;
 import com.exam.entity.Question;
 import com.exam.security.UserPrincipal;
@@ -68,6 +69,13 @@ public class QuestionController {
     @LogOperation(module = "题库管理", operation = "批量删除题目")
     public Result<Void> batchDelete(@RequestBody List<Long> ids) {
         return questionService.batchDelete(ids);
+    }
+    
+    @PutMapping("/batch/category")
+    @PreAuthorize("hasAnyRole('ADMIN','TEACHER')")
+    @LogOperation(module = "题库管理", operation = "批量修改分类")
+    public Result<Void> batchUpdateCategory(@RequestBody BatchUpdateCategoryDTO dto) {
+        return questionService.batchUpdateCategory(dto.getIds(), dto.getCategoryId());
     }
     
     @PostMapping("/import/excel")

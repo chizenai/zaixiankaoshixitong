@@ -32,10 +32,22 @@
           导出全部
         </el-button>
         
-        <el-button v-if="selectedIds.length > 0" type="warning" @click="handleExportSelected">
-          <el-icon><Download /></el-icon>
-          导出选中 ({{ selectedIds.length }})
-        </el-button>
+        <template v-if="selectedIds.length > 0">
+          <el-button type="warning" @click="handleExportSelected">
+            <el-icon><Download /></el-icon>
+            导出选中 ({{ selectedIds.length }})
+          </el-button>
+          
+          <el-button type="info" @click="handleBatchUpdateCategory">
+            <el-icon><Menu /></el-icon>
+            修改分类
+          </el-button>
+          
+          <el-button type="danger" @click="handleBatchDelete">
+            <el-icon><Delete /></el-icon>
+            批量删除
+          </el-button>
+        </template>
         
         <el-button type="primary" @click="handleAdd">
           <el-icon><Plus /></el-icon>
@@ -112,8 +124,16 @@
           </template>
         </el-table-column>
         <el-table-column prop="score" label="分数" width="80" />
-        <el-table-column label="操作" width="200" fixed="right">
+        <el-table-column label="操作" width="280" fixed="right">
           <template #default="{ row }">
+            <el-button 
+              :type="favoriteMap.get(row.id) ? 'warning' : 'primary'" 
+              link 
+              @click="handleToggleFavorite(row)"
+            >
+              <el-icon><Star /></el-icon>
+              {{ favoriteMap.get(row.id) ? '已收藏' : '收藏' }}
+            </el-button>
             <el-button type="primary" link @click="handleEdit(row)">编辑</el-button>
             <el-button type="danger" link @click="handleDelete(row)">删除</el-button>
           </template>
@@ -168,11 +188,26 @@
             :limit="1"
             :on-success="handleTitleImageSuccess"
             :on-remove="handleTitleImageRemove"
+            :on-preview="handleImagePreview"
             accept="image/*"
           >
             <el-icon><Plus /></el-icon>
           </el-upload>
-          <div class="upload-tip">支持 JPG、PNG、GIF 格式，图片将显示在题目内容下方</div>
+          <div class="upload-tip">支持 JPG、PNG、GIF 格式，点击上传后可选择是否裁剪</div>
+          <div class="upload-actions">
+            <el-upload
+              :limit="1"
+              :auto-upload="false"
+              :on-change="(file) => handleUploadWithCrop(file, 'title')"
+              accept="image/*"
+              :show-file-list="false"
+            >
+              <el-button size="small" type="primary">
+                <el-icon><Crop /></el-icon>
+                裁剪上传
+              </el-button>
+            </el-upload>
+          </div>
         </el-form-item>
         
         <el-form-item v-if="questionForm.type === 1 || questionForm.type === 2" label="选项">
@@ -212,10 +247,25 @@
             :limit="1"
             :on-success="handleAnswerImageSuccess"
             :on-remove="handleAnswerImageRemove"
+            :on-preview="handleImagePreview"
             accept="image/*"
           >
             <el-icon><Plus /></el-icon>
           </el-upload>
+          <div class="upload-actions">
+            <el-upload
+              :limit="1"
+              :auto-upload="false"
+              :on-change="(file) => handleUploadWithCrop(file, 'answer')"
+              accept="image/*"
+              :show-file-list="false"
+            >
+              <el-button size="small" type="primary">
+                <el-icon><Crop /></el-icon>
+                裁剪上传
+              </el-button>
+            </el-upload>
+          </div>
         </el-form-item>
         
         <el-form-item label="解析">
@@ -230,10 +280,25 @@
             :limit="1"
             :on-success="handleAnalysisImageSuccess"
             :on-remove="handleAnalysisImageRemove"
+            :on-preview="handleImagePreview"
             accept="image/*"
           >
             <el-icon><Plus /></el-icon>
           </el-upload>
+          <div class="upload-actions">
+            <el-upload
+              :limit="1"
+              :auto-upload="false"
+              :on-change="(file) => handleUploadWithCrop(file, 'analysis')"
+              accept="image/*"
+              :show-file-list="false"
+            >
+              <el-button size="small" type="primary">
+                <el-icon><Crop /></el-icon>
+                裁剪上传
+              </el-button>
+            </el-upload>
+          </div>
         </el-form-item>
         
         <el-row :gutter="20">
@@ -349,6 +414,26 @@
         <el-button type="primary" @click="handleImportResultClose">确定</el-button>
       </template>
     </el-dialog>
+    
+    <el-dialog v-model="batchCategoryVisible" title="批量修改分类" width="400px">
+      <el-form label-width="80px">
+        <el-form-item label="选择分类">
+          <el-select v-model="batchCategoryId" placeholder="请选择分类" style="width: 100%;">
+            <el-option v-for="item in categoryList" :key="item.id" :label="item.name" :value="item.id" />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="batchCategoryVisible = false">取消</el-button>
+        <el-button type="primary" :loading="batchLoading" @click="handleBatchCategorySubmit">确定</el-button>
+      </template>
+    </el-dialog>
+    
+    <ImageCropper 
+      v-model="cropperVisible" 
+      :image-src="cropperImageSrc"
+      @crop-success="handleCropSuccess"
+    />
   </div>
 </template>
 
@@ -360,12 +445,17 @@ import {
   addQuestion, 
   updateQuestion, 
   deleteQuestion, 
+  batchDeleteQuestion,
+  batchUpdateCategory,
   getCategoryList,
   importFromExcel,
   importFromWord,
   exportToExcel,
   exportTemplate
 } from '@/api/question'
+import { toggleFavorite, checkFavorite } from '@/api/favorite'
+import ImageCropper from '@/components/ImageCropper/index.vue'
+import { uploadImage } from '@/api/upload'
 
 const loading = ref(false)
 const submitLoading = ref(false)
@@ -393,9 +483,18 @@ const importResult = ref({
   errors: []
 })
 
+const batchCategoryVisible = ref(false)
+const batchCategoryId = ref(null)
+const batchLoading = ref(false)
+
 const titleImageList = ref([])
 const answerImageList = ref([])
 const analysisImageList = ref([])
+
+const cropperVisible = ref(false)
+const cropperImageSrc = ref('')
+const currentUploadTarget = ref('')
+const currentOptionIndex = ref(null)
 
 const queryForm = reactive({
   categoryId: null,
@@ -405,6 +504,8 @@ const queryForm = reactive({
   pageNum: 1,
   pageSize: 10
 })
+
+const favoriteMap = reactive(new Map())
 
 const questionForm = reactive({
   id: null,
@@ -478,6 +579,15 @@ const fetchData = async () => {
     if (res.code === 200) {
       tableData.value = res.data?.records || []
       total.value = res.data?.total || 0
+      
+      for (const item of tableData.value) {
+        try {
+          const favRes = await checkFavorite(item.id)
+          favoriteMap.set(item.id, favRes.data === true)
+        } catch {
+          favoriteMap.set(item.id, false)
+        }
+      }
     }
   } finally {
     loading.value = false
@@ -620,6 +730,61 @@ const handleOptionImageSuccess = (index, response) => {
 const handleOptionImageRemove = (index) => {
   options.value[index].image = ''
   options.value[index].imageList = []
+}
+
+const handleImagePreview = (file) => {
+  if (file.url) {
+    window.open(file.url, '_blank')
+  }
+}
+
+const handleUploadWithCrop = (file, target) => {
+  if (!file) return
+  
+  currentUploadTarget.value = target
+  currentOptionIndex.value = null
+  
+  const reader = new FileReader()
+  reader.onload = (e) => {
+    cropperImageSrc.value = e.target.result
+    cropperVisible.value = true
+  }
+  reader.readAsDataURL(file.raw)
+}
+
+const handleCropSuccess = async (result) => {
+  const { blob, name, base64 } = result
+  
+  try {
+    submitLoading.value = true
+    
+    const res = await uploadImage(blob)
+    
+    if (res.code === 200) {
+      const imageUrl = res.data
+      
+      switch (currentUploadTarget.value) {
+        case 'title':
+          questionForm.titleImage = imageUrl
+          titleImageList.value = [{ name: 'image', url: imageUrl }]
+          break
+        case 'answer':
+          questionForm.answerImage = imageUrl
+          answerImageList.value = [{ name: 'image', url: imageUrl }]
+          break
+        case 'analysis':
+          questionForm.analysisImage = imageUrl
+          analysisImageList.value = [{ name: 'image', url: imageUrl }]
+          break
+      }
+      
+      ElMessage.success('上传成功')
+    }
+  } catch (error) {
+    ElMessage.error('上传失败')
+  } finally {
+    submitLoading.value = false
+  }
 }
 
 const handleSubmit = async () => {
@@ -772,6 +937,65 @@ const handleExportSelected = async () => {
   }
 }
 
+const handleBatchDelete = () => {
+  if (selectedIds.value.length === 0) {
+    ElMessage.warning('请选择要删除的题目')
+    return
+  }
+  
+  ElMessageBox.confirm(`确定要删除选中的 ${selectedIds.value.length} 道题目吗？`, '提示', {
+    type: 'warning'
+  }).then(async () => {
+    const res = await batchDeleteQuestion(selectedIds.value)
+    if (res.code === 200) {
+      ElMessage.success('删除成功')
+      selectedIds.value = []
+      fetchData()
+    }
+  })
+}
+
+const handleBatchUpdateCategory = () => {
+  if (selectedIds.value.length === 0) {
+    ElMessage.warning('请选择要修改的题目')
+    return
+  }
+  batchCategoryId.value = null
+  batchCategoryVisible.value = true
+}
+
+const handleBatchCategorySubmit = async () => {
+  if (!batchCategoryId.value) {
+    ElMessage.warning('请选择分类')
+    return
+  }
+  
+  batchLoading.value = true
+  try {
+    const res = await batchUpdateCategory({
+      ids: selectedIds.value,
+      categoryId: batchCategoryId.value
+    })
+    if (res.code === 200) {
+      ElMessage.success('修改成功')
+      batchCategoryVisible.value = false
+      selectedIds.value = []
+      fetchData()
+    }
+  } finally {
+    batchLoading.value = false
+  }
+}
+
+const handleToggleFavorite = async (row) => {
+  const res = await toggleFavorite(row.id)
+  if (res.code === 200) {
+    const currentState = favoriteMap.get(row.id)
+    favoriteMap.set(row.id, !currentState)
+    ElMessage.success(currentState ? '取消收藏成功' : '收藏成功')
+  }
+}
+
 onMounted(() => {
   fetchCategoryList()
   fetchData()
@@ -855,5 +1079,9 @@ onMounted(() => {
 
 .error-item:last-child {
   border-bottom: none;
+}
+
+.upload-actions {
+  margin-top: 10px;
 }
 </style>

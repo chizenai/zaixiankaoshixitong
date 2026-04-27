@@ -8,6 +8,20 @@ export function login(data) {
   })
 }
 
+export function getCaptcha() {
+  return request({
+    url: '/auth/captcha',
+    method: 'get'
+  })
+}
+
+export function checkCaptchaRequired(username) {
+  return request({
+    url: `/auth/captcha-required/${encodeURIComponent(username)}`,
+    method: 'get'
+  })
+}
+
 export function getUserInfo() {
   return request({
     url: '/auth/info',

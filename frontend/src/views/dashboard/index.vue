@@ -1,5 +1,27 @@
 <template>
   <div>
+    <template v-if="notifications.length > 0">
+      <div class="notification-banner">
+        <div class="notification-icon">
+          <el-icon><Bell /></el-icon>
+        </div>
+        <div class="notification-content">
+          <div 
+            v-for="(notice, index) in notifications" 
+            :key="notice.id"
+            class="notification-item"
+            @click="showNotificationDetail(notice)"
+          >
+            <span class="notification-title">{{ notice.title }}</span>
+            <span class="notification-time">{{ formatTime(notice.createTime) }}</span>
+          </div>
+        </div>
+        <div class="notification-close" @click="closeNotificationBanner">
+          <el-icon><Close /></el-icon>
+        </div>
+      </div>
+    </template>
+    
     <h2 style="margin-bottom: 20px; color: #303133;">欢迎使用在线考试系统</h2>
     
     <el-row :gutter="20" style="margin-bottom: 20px;">
@@ -108,12 +130,33 @@
       </el-col>
     </el-row>
   </div>
+  
+  <el-dialog v-model="detailDialogVisible" title="通知详情" width="600px">
+    <div v-if="currentNotification" class="notification-detail">
+      <div class="detail-header">
+        <h3>{{ currentNotification.title }}</h3>
+        <div class="detail-meta">
+          <span>发布人：{{ currentNotification.creatorName || '系统' }}</span>
+          <span>发布时间：{{ formatTime(currentNotification.createTime) }}</span>
+        </div>
+      </div>
+      <el-divider />
+      <div class="detail-content">
+        <pre>{{ currentNotification.content }}</pre>
+      </div>
+    </div>
+    
+    <template #footer>
+      <el-button @click="detailDialogVisible = false">关闭</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup>
-import { onMounted, reactive, computed } from 'vue'
+import { onMounted, reactive, computed, ref } from 'vue'
 import { useUserStore } from '@/store/user'
 import { getMyRecords, getWrongAnalysis } from '@/api/statistics'
+import { getActiveNotifications } from '@/api/notification'
 
 const userStore = useUserStore()
 
@@ -123,6 +166,10 @@ const stats = reactive({
   avgScore: 0,
   wrongCount: 0
 })
+
+const notifications = ref([])
+const detailDialogVisible = ref(false)
+const currentNotification = ref(null)
 
 const userRoleTag = computed(() => {
   const role = userStore.userInfo?.role
@@ -135,7 +182,34 @@ const userRoleTag = computed(() => {
   }
 })
 
+const formatTime = (time) => {
+  if (!time) return ''
+  return time.replace('T', ' ').substring(0, 19)
+}
+
+const showNotificationDetail = (notice) => {
+  currentNotification.value = notice
+  detailDialogVisible.value = true
+}
+
+const closeNotificationBanner = () => {
+  notifications.value = []
+}
+
+const fetchNotifications = async () => {
+  try {
+    const res = await getActiveNotifications()
+    if (res.code === 200) {
+      notifications.value = res.data || []
+    }
+  } catch (e) {
+    console.error(e)
+  }
+}
+
 onMounted(async () => {
+  fetchNotifications()
+  
   try {
     if (userStore.isStudent) {
       const recordsRes = await getMyRecords()
@@ -160,3 +234,98 @@ onMounted(async () => {
   }
 })
 </script>
+
+<style scoped>
+.notification-banner {
+  display: flex;
+  align-items: center;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+  padding: 12px 20px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+.notification-icon {
+  margin-right: 12px;
+  font-size: 24px;
+  animation: bellRing 1s ease-in-out infinite;
+}
+
+@keyframes bellRing {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(15deg); }
+  75% { transform: rotate(-15deg); }
+}
+
+.notification-content {
+  flex: 1;
+  overflow: hidden;
+}
+
+.notification-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: background 0.3s;
+}
+
+.notification-item:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.notification-title {
+  font-weight: bold;
+  margin-right: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notification-time {
+  font-size: 12px;
+  opacity: 0.8;
+  white-space: nowrap;
+}
+
+.notification-close {
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  transition: background 0.3s;
+}
+
+.notification-close:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.notification-detail {
+  padding: 10px 0;
+}
+
+.detail-header h3 {
+  margin: 0 0 10px 0;
+  color: #303133;
+}
+
+.detail-meta {
+  display: flex;
+  gap: 20px;
+  font-size: 13px;
+  color: #909399;
+}
+
+.detail-content pre {
+  margin: 0;
+  padding: 0;
+  font-family: inherit;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.8;
+  color: #606266;
+}
+</style>

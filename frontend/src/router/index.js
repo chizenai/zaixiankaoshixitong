@@ -94,6 +94,18 @@ const routes = [
         meta: { title: '错题分析', icon: 'Warning', roles: [3] }
       },
       {
+        path: 'favorite',
+        name: 'Favorite',
+        component: () => import('@/views/favorite/index.vue'),
+        meta: { title: '我的收藏', icon: 'Star' }
+      },
+      {
+        path: 'notification',
+        name: 'Notification',
+        component: () => import('@/views/notification/index.vue'),
+        meta: { title: '通知管理', icon: 'Bell', roles: [1, 2] }
+      },
+      {
         path: 'log',
         name: 'Log',
         component: () => import('@/views/log/index.vue'),

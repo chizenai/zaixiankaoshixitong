@@ -18,6 +18,7 @@
     "pinia": "^2.1.6",
     "pinia-plugin-persistedstate": "^3.2.1",
     "vue": "^3.3.4",
+    "vue-cropper": "^0.6.5",
     "vue-router": "^4.2.4"
   },
   "devDependencies": {
