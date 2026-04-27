@@ -26,7 +26,10 @@ public class AuthService {
     public Result<LoginVO> login(LoginDTO loginDTO) {
         String username = loginDTO.getUsername();
         
-        if (LoginAttemptService.isCaptchaRequired(username)) {
+        boolean captchaProvided = loginDTO.getCaptchaUuid() != null && !loginDTO.getCaptchaUuid().trim().isEmpty()
+                && loginDTO.getCaptcha() != null && !loginDTO.getCaptcha().trim().isEmpty();
+        
+        if (captchaProvided || LoginAttemptService.isCaptchaRequired(username)) {
             if (loginDTO.getCaptcha() == null || loginDTO.getCaptcha().trim().isEmpty()) {
                 return Result.error(1004, "需要验证码");
             }

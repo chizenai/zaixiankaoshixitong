@@ -186,8 +186,10 @@
             action="/api/upload/image"
             list-type="picture-card"
             :limit="1"
+            :headers="uploadHeaders"
             :on-success="handleTitleImageSuccess"
             :on-remove="handleTitleImageRemove"
+            :on-preview="handleImagePreview"
             accept="image/*"
           >
             <el-icon><Plus /></el-icon>
@@ -207,8 +209,10 @@
               v-model:file-list="opt.imageList"
               action="/api/upload/image"
               :limit="1"
+              :headers="uploadHeaders"
               :on-success="(res, file, fileList) => handleOptionImageSuccess(index, res)"
               :on-remove="() => handleOptionImageRemove(index)"
+              :on-preview="(file) => handleImagePreview(file)"
               accept="image/*"
               style="width: 60px; margin-left: 10px;"
             >
@@ -230,8 +234,10 @@
             action="/api/upload/image"
             list-type="picture-card"
             :limit="1"
+            :headers="uploadHeaders"
             :on-success="handleAnswerImageSuccess"
             :on-remove="handleAnswerImageRemove"
+            :on-preview="handleImagePreview"
             accept="image/*"
           >
             <el-icon><Plus /></el-icon>
@@ -248,8 +254,10 @@
             action="/api/upload/image"
             list-type="picture-card"
             :limit="1"
+            :headers="uploadHeaders"
             :on-success="handleAnalysisImageSuccess"
             :on-remove="handleAnalysisImageRemove"
+            :on-preview="handleImagePreview"
             accept="image/*"
           >
             <el-icon><Plus /></el-icon>
@@ -383,6 +391,12 @@
         <el-button type="primary" :loading="batchLoading" @click="handleBatchCategorySubmit">确定</el-button>
       </template>
     </el-dialog>
+    
+    <el-dialog v-model="previewVisible" title="图片预览" width="80%" center>
+      <div class="image-preview-container">
+        <img :src="previewImageUrl" alt="预览图片" style="width: 100%; display: block;" />
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -403,6 +417,13 @@ import {
   exportTemplate
 } from '@/api/question'
 import { toggleFavorite, checkFavorite } from '@/api/favorite'
+
+const uploadHeaders = computed(() => {
+  const token = localStorage.getItem('token')
+  return {
+    Authorization: token ? `Bearer ${token}` : ''
+  }
+})
 
 const loading = ref(false)
 const submitLoading = ref(false)
@@ -679,6 +700,17 @@ const handleOptionImageSuccess = (index, response) => {
 const handleOptionImageRemove = (index) => {
   options.value[index].image = ''
   options.value[index].imageList = []
+}
+
+const previewVisible = ref(false)
+const previewImageUrl = ref('')
+
+const handleImagePreview = (file) => {
+  const url = file.response?.data || file.url
+  if (url) {
+    previewImageUrl.value = url
+    previewVisible.value = true
+  }
 }
 
 const handleSubmit = async () => {
