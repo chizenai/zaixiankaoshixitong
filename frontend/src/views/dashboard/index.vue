@@ -34,7 +34,7 @@
         <div class="card-container">
           <h3 style="margin-bottom: 16px; color: #303133;">快捷操作</h3>
           <el-row :gutter="16">
-            <template v-if="userStore.isTeacher()">
+            <template v-if="userStore.isTeacher">
               <el-col :span="8">
                 <el-card shadow="hover" style="cursor: pointer; text-align: center;" @click="$router.push('/question')">
                   <el-icon :size="36" style="color: #409eff;"><Collection /></el-icon>
@@ -54,7 +54,7 @@
                 </el-card>
               </el-col>
             </template>
-            <template v-if="userStore.isStudent()">
+            <template v-if="userStore.isStudent">
               <el-col :span="8">
                 <el-card shadow="hover" style="cursor: pointer; text-align: center;" @click="$router.push('/exam-list')">
                   <el-icon :size="36" style="color: #409eff;"><EditPen /></el-icon>
@@ -91,13 +91,13 @@
               </el-tag>
             </el-descriptions-item>
             <el-descriptions-item label="功能说明">
-              <div v-if="userStore.isTeacher()">
+              <div v-if="userStore.isTeacher">
                 <p>• 题库管理：管理题目和分类</p>
                 <p>• 试卷模板：创建组卷规则模板</p>
                 <p>• 考试管理：创建和发布考试</p>
                 <p>• 成绩统计：查看班级成绩分析</p>
               </div>
-              <div v-else-if="userStore.isStudent()">
+              <div v-else-if="userStore.isStudent">
                 <p>• 在线考试：参加已发布的考试</p>
                 <p>• 我的考试：查看历史考试记录</p>
                 <p>• 错题分析：分析错题，查漏补缺</p>
@@ -137,7 +137,7 @@ const userRoleTag = computed(() => {
 
 onMounted(async () => {
   try {
-    if (userStore.isStudent()) {
+    if (userStore.isStudent) {
       const recordsRes = await getMyRecords()
       if (recordsRes.code === 200) {
         stats.myExamCount = recordsRes.data?.length || 0
