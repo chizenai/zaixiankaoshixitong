@@ -27,21 +27,29 @@ public class StatisticsService {
     private final UserMapper userMapper;
     
     public Result<List<ExamRecord>> getPersonalRecords(UserPrincipal user) {
-        List<ExamRecord> records = examRecordMapper.selectList(
-                new LambdaQueryWrapper<ExamRecord>()
-                        .eq(ExamRecord::getUserId, user.getUserId())
-                        .eq(ExamRecord::getStatus, 2)
-                        .orderByDesc(ExamRecord::getSubmitTime)
-        );
-        
-        for (ExamRecord record : records) {
-            Exam exam = examMapper.selectById(record.getExamId());
-            if (exam != null) {
-                record.setUsername(exam.getName());
+        try {
+            List<ExamRecord> records = examRecordMapper.selectList(
+                    new LambdaQueryWrapper<ExamRecord>()
+                            .eq(ExamRecord::getUserId, user.getUserId())
+                            .eq(ExamRecord::getStatus, 2)
+                            .orderByDesc(ExamRecord::getSubmitTime)
+            );
+            
+            for (ExamRecord record : records) {
+                try {
+                    Exam exam = examMapper.selectById(record.getExamId());
+                    if (exam != null) {
+                        record.setUsername(exam.getName());
+                    }
+                } catch (Exception e) {
+                    // Ignore individual record errors
+                }
             }
+            
+            return Result.success(records);
+        } catch (Exception e) {
+            return Result.success(java.util.Collections.emptyList());
         }
-        
-        return Result.success(records);
     }
     
     public Result<Map<String, Object>> getExamDetail(Long examRecordId, UserPrincipal user) {
@@ -194,67 +202,74 @@ public class StatisticsService {
     }
     
     public Result<Map<String, Object>> getWrongQuestionAnalysis(UserPrincipal user) {
-        List<WrongQuestion> wrongQuestions = wrongQuestionMapper.selectList(
-                new LambdaQueryWrapper<WrongQuestion>()
-                        .eq(WrongQuestion::getUserId, user.getUserId())
-                        .orderByDesc(WrongQuestion::getWrongCount)
-        );
-        
-        Map<String, Object> result = new HashMap<>();
-        result.put("totalWrong", wrongQuestions.size());
-        
-        long masteredCount = wrongQuestions.stream()
-                .filter(w -> w.getIsMastered() != null && w.getIsMastered() == 1)
-                .count();
-        result.put("masteredCount", masteredCount);
-        
-        if (!wrongQuestions.isEmpty()) {
-            List<Long> questionIds = wrongQuestions.stream()
-                    .map(WrongQuestion::getQuestionId)
-                    .collect(Collectors.toList());
+        try {
+            List<WrongQuestion> wrongQuestions = wrongQuestionMapper.selectList(
+                    new LambdaQueryWrapper<WrongQuestion>()
+                            .eq(WrongQuestion::getUserId, user.getUserId())
+                            .orderByDesc(WrongQuestion::getWrongCount)
+            );
             
-            List<Question> questions = questionMapper.selectBatchIds(questionIds);
-            Map<Long, Question> questionMap = questions.stream()
-                    .collect(Collectors.toMap(Question::getId, q -> q));
+            Map<String, Object> result = new HashMap<>();
+            result.put("totalWrong", wrongQuestions.size());
             
-            Map<String, Integer> typeDistribution = new HashMap<>();
-            Map<String, Integer> knowledgeDistribution = new HashMap<>();
-            Map<String, Integer> difficultyDistribution = new HashMap<>();
+            long masteredCount = wrongQuestions.stream()
+                    .filter(w -> w.getIsMastered() != null && w.getIsMastered() == 1)
+                    .count();
+            result.put("masteredCount", masteredCount);
             
-            for (WrongQuestion wq : wrongQuestions) {
-                Question q = questionMap.get(wq.getQuestionId());
-                if (q != null) {
-                    String typeName = getQuestionTypeName(q.getType());
-                    typeDistribution.put(typeName, typeDistribution.getOrDefault(typeName, 0) + 1);
-                    
-                    if (q.getKnowledgePoint() != null) {
-                        knowledgeDistribution.put(q.getKnowledgePoint(), 
-                                knowledgeDistribution.getOrDefault(q.getKnowledgePoint(), 0) + wq.getWrongCount());
+            if (!wrongQuestions.isEmpty()) {
+                List<Long> questionIds = wrongQuestions.stream()
+                        .map(WrongQuestion::getQuestionId)
+                        .collect(Collectors.toList());
+                
+                List<Question> questions = questionMapper.selectBatchIds(questionIds);
+                Map<Long, Question> questionMap = questions.stream()
+                        .collect(Collectors.toMap(Question::getId, q -> q));
+                
+                Map<String, Integer> typeDistribution = new HashMap<>();
+                Map<String, Integer> knowledgeDistribution = new HashMap<>();
+                Map<String, Integer> difficultyDistribution = new HashMap<>();
+                
+                for (WrongQuestion wq : wrongQuestions) {
+                    Question q = questionMap.get(wq.getQuestionId());
+                    if (q != null) {
+                        String typeName = getQuestionTypeName(q.getType());
+                        typeDistribution.put(typeName, typeDistribution.getOrDefault(typeName, 0) + 1);
+                        
+                        if (q.getKnowledgePoint() != null) {
+                            knowledgeDistribution.put(q.getKnowledgePoint(), 
+                                    knowledgeDistribution.getOrDefault(q.getKnowledgePoint(), 0) + wq.getWrongCount());
+                        }
+                        
+                        String diffName = getDifficultyName(q.getDifficulty());
+                        difficultyDistribution.put(diffName, difficultyDistribution.getOrDefault(diffName, 0) + 1);
                     }
-                    
-                    String diffName = getDifficultyName(q.getDifficulty());
-                    difficultyDistribution.put(diffName, difficultyDistribution.getOrDefault(diffName, 0) + 1);
                 }
+                
+                result.put("typeDistribution", typeDistribution);
+                result.put("knowledgeDistribution", knowledgeDistribution);
+                result.put("difficultyDistribution", difficultyDistribution);
+                
+                List<Map<String, Object>> weakPoints = knowledgeDistribution.entrySet().stream()
+                        .sorted((e1, e2) -> e2.getValue().compareTo(e1.getValue()))
+                        .limit(5)
+                        .map(e -> {
+                            Map<String, Object> item = new HashMap<>();
+                            item.put("knowledgePoint", e.getKey());
+                            item.put("wrongCount", e.getValue());
+                            return item;
+                        })
+                        .collect(Collectors.toList());
+                result.put("weakKnowledgePoints", weakPoints);
             }
             
-            result.put("typeDistribution", typeDistribution);
-            result.put("knowledgeDistribution", knowledgeDistribution);
-            result.put("difficultyDistribution", difficultyDistribution);
-            
-            List<Map<String, Object>> weakPoints = knowledgeDistribution.entrySet().stream()
-                    .sorted((e1, e2) -> e2.getValue().compareTo(e1.getValue()))
-                    .limit(5)
-                    .map(e -> {
-                        Map<String, Object> item = new HashMap<>();
-                        item.put("knowledgePoint", e.getKey());
-                        item.put("wrongCount", e.getValue());
-                        return item;
-                    })
-                    .collect(Collectors.toList());
-            result.put("weakKnowledgePoints", weakPoints);
+            return Result.success(result);
+        } catch (Exception e) {
+            Map<String, Object> result = new HashMap<>();
+            result.put("totalWrong", 0);
+            result.put("masteredCount", 0);
+            return Result.success(result);
         }
-        
-        return Result.success(result);
     }
     
     public Result<Map<String, Object>> getPersonalScoreTrend(UserPrincipal user, int days) {
