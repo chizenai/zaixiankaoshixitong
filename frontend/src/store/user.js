@@ -1,11 +1,19 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { getUserInfo, login, logout } from '@/api/auth'
 
 export const useUserStore = defineStore('user', () => {
   const userInfo = ref(null)
   const token = ref(localStorage.getItem('token') || '')
+  const roles = ref([])
+  const permissions = ref([])
+
+  const isAuthenticated = computed(() => !!token.value && !!userInfo.value)
   
+  const isAdmin = computed(() => userInfo.value?.role === 1)
+  const isTeacher = computed(() => userInfo.value?.role === 1 || userInfo.value?.role === 2)
+  const isStudent = computed(() => userInfo.value?.role === 3)
+
   const setToken = (newToken) => {
     token.value = newToken
     localStorage.setItem('token', newToken)
@@ -18,6 +26,15 @@ export const useUserStore = defineStore('user', () => {
   
   const setUserInfo = (info) => {
     userInfo.value = info
+    if (info) {
+      roles.value = [info.role]
+    }
+  }
+
+  const clearUserInfo = () => {
+    userInfo.value = null
+    roles.value = []
+    permissions.value = []
   }
   
   const loginAction = async (loginForm) => {
@@ -39,40 +56,58 @@ export const useUserStore = defineStore('user', () => {
     } catch (error) {
       console.error('获取用户信息失败:', error)
       clearToken()
-      setUserInfo(null)
+      clearUserInfo()
       return { code: 500, message: '获取用户信息失败' }
     }
   }
   
   const logoutAction = async () => {
-    await logout()
-    clearToken()
-    setUserInfo(null)
+    try {
+      await logout()
+    } catch (error) {
+      console.error('退出登录失败:', error)
+    } finally {
+      clearToken()
+      clearUserInfo()
+    }
   }
-  
-  const isAdmin = () => {
-    return userInfo.value?.role === 1
+
+  const hasRole = (role) => {
+    return roles.value.includes(role)
   }
-  
-  const isTeacher = () => {
-    return userInfo.value?.role === 1 || userInfo.value?.role === 2
+
+  const hasAnyRole = (roleList) => {
+    return roleList.some(role => hasRole(role))
   }
-  
-  const isStudent = () => {
-    return userInfo.value?.role === 3
+
+  const hasPermission = (permission) => {
+    return permissions.value.includes(permission)
   }
   
   return {
     userInfo,
     token,
+    roles,
+    permissions,
+    isAuthenticated,
+    isAdmin,
+    isTeacher,
+    isStudent,
     setToken,
     clearToken,
     setUserInfo,
+    clearUserInfo,
     loginAction,
     getUserInfoAction,
     logoutAction,
-    isAdmin,
-    isTeacher,
-    isStudent
+    hasRole,
+    hasAnyRole,
+    hasPermission
+  }
+}, {
+  persist: {
+    key: 'user',
+    storage: localStorage,
+    paths: ['userInfo', 'token', 'roles', 'permissions']
   }
 })

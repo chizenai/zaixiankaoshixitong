@@ -39,6 +39,14 @@ public class Question implements Serializable {
     
     private Integer score;
     
+    private String titleImage;
+    
+    private String answerImage;
+    
+    private String analysisImage;
+    
+    private String optionImages;
+    
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
     

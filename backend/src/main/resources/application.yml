@@ -32,6 +32,10 @@ jwt:
   header: Authorization
   prefix: Bearer 
 
+file:
+  upload-path: uploads
+  max-size: 10485760
+
 logging:
   level:
     com.exam: debug

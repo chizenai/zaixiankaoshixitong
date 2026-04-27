@@ -75,3 +75,42 @@ export function deleteCategory(id) {
     method: 'delete'
   })
 }
+
+export function importFromExcel(formData) {
+  return request({
+    url: '/question/import/excel',
+    method: 'post',
+    data: formData,
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    }
+  })
+}
+
+export function importFromWord(formData) {
+  return request({
+    url: '/question/import/word',
+    method: 'post',
+    data: formData,
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    }
+  })
+}
+
+export function exportToExcel(ids) {
+  return request({
+    url: '/question/export/excel',
+    method: 'get',
+    params: { ids },
+    responseType: 'blob'
+  })
+}
+
+export function exportTemplate() {
+  return request({
+    url: '/question/export/template',
+    method: 'get',
+    responseType: 'blob'
+  })
+}

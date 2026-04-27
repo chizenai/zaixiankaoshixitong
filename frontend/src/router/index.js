@@ -1,12 +1,26 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useUserStore } from '@/store/user'
+import { useThemeStore } from '@/store/theme'
+import { ElMessage } from 'element-plus'
 
 const routes = [
   {
     path: '/login',
     name: 'Login',
     component: () => import('@/views/login/index.vue'),
-    meta: { title: '登录' }
+    meta: { title: '登录', public: true }
+  },
+  {
+    path: '/404',
+    name: 'NotFound',
+    component: () => import('@/views/error/404.vue'),
+    meta: { title: '404 - 页面不存在', public: true }
+  },
+  {
+    path: '/403',
+    name: 'Forbidden',
+    component: () => import('@/views/error/403.vue'),
+    meta: { title: '403 - 无权限访问', public: true }
   },
   {
     path: '/',
@@ -80,12 +94,22 @@ const routes = [
         meta: { title: '错题分析', icon: 'Warning', roles: [3] }
       },
       {
+        path: 'log',
+        name: 'Log',
+        component: () => import('@/views/log/index.vue'),
+        meta: { title: '日志管理', icon: 'Document', roles: [1] }
+      },
+      {
         path: 'profile',
         name: 'Profile',
         component: () => import('@/views/profile/index.vue'),
         meta: { title: '个人中心', icon: 'User' }
       }
     ]
+  },
+  {
+    path: '/:pathMatch(.*)*',
+    redirect: '/404'
   }
 ]
 
@@ -94,47 +118,90 @@ const router = createRouter({
   routes
 })
 
+let isLoading = false
+
+const handleUnauthenticated = (to, next) => {
+  if (to.meta?.public) {
+    next()
+  } else {
+    ElMessage.warning('请先登录')
+    next({ name: 'Login', query: { redirect: to.fullPath } })
+  }
+}
+
+const handleInsufficientPermission = (to, next) => {
+  if (to.meta?.public) {
+    next()
+  } else {
+    ElMessage.error('您没有权限访问此页面')
+    next({ name: 'Forbidden' })
+  }
+}
+
 router.beforeEach(async (to, from, next) => {
   document.title = to.meta.title ? `${to.meta.title} - 在线考试系统` : '在线考试系统'
   
   const userStore = useUserStore()
+  const themeStore = useThemeStore()
+  
+  if (!themeStore.isDark.value) {
+    themeStore.initTheme()
+  }
+  
   const token = localStorage.getItem('token')
+  const isAuthenticated = token && userStore.isAuthenticated
   
   if (to.path === '/login') {
-    if (token) {
+    if (isAuthenticated) {
       next('/dashboard')
-    } else {
-      next()
+      return
     }
-  } else {
-    if (!token) {
-      next('/login')
-    } else {
-      try {
-        if (!userStore.userInfo) {
-          const res = await userStore.getUserInfoAction()
-          if (res.code !== 200) {
-            next('/login')
-            return
-          }
-        }
-        
-        if (to.meta.roles && to.meta.roles.length > 0) {
-          const hasRole = to.meta.roles.includes(userStore.userInfo?.role)
-          if (!hasRole) {
-            next('/dashboard')
-          } else {
-            next()
-          }
-        } else {
-          next()
-        }
-      } catch (error) {
-        console.error('路由守卫错误:', error)
-        next('/login')
+    next()
+    return
+  }
+  
+  if (to.meta?.public) {
+    next()
+    return
+  }
+  
+  if (!token) {
+    handleUnauthenticated(to, next)
+    return
+  }
+  
+  if (!userStore.userInfo) {
+    try {
+      const res = await userStore.getUserInfoAction()
+      if (res.code !== 200) {
+        handleUnauthenticated(to, next)
+        return
       }
+    } catch (error) {
+      console.error('路由守卫错误:', error)
+      handleUnauthenticated(to, next)
+      return
     }
   }
+  
+  if (to.meta?.roles && to.meta.roles.length > 0) {
+    const hasRole = userStore.hasAnyRole(to.meta.roles)
+    if (!hasRole) {
+      handleInsufficientPermission(to, next)
+      return
+    }
+  }
+  
+  next()
+})
+
+router.afterEach((to, from) => {
+  isLoading = false
+})
+
+router.onError((error) => {
+  console.error('路由错误:', error)
+  ElMessage.error('页面加载失败，请刷新重试')
 })
 
 export default router

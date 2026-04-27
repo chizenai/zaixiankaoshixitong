@@ -35,3 +35,26 @@ export function getWrongAnalysis() {
     method: 'get'
   })
 }
+
+export function getPersonalScoreTrend(days) {
+  return request({
+    url: '/statistics/personal-trend',
+    method: 'get',
+    params: { days }
+  })
+}
+
+export function getClassScoreTrend(params) {
+  return request({
+    url: '/statistics/class-trend',
+    method: 'get',
+    params
+  })
+}
+
+export function getExamAnalysis(examId) {
+  return request({
+    url: `/statistics/exam-analysis/${examId}`,
+    method: 'get'
+  })
+}

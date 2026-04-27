@@ -1,11 +1,47 @@
 <template>
   <div>
     <div class="flex-between mb-20">
-      <h2 style="color: #303133;">题库管理</h2>
-      <el-button type="primary" @click="handleAdd">
-        <el-icon><Plus /></el-icon>
-        新增题目
-      </el-button>
+      <h2 style="color: var(--text-color);">题库管理</h2>
+      <div class="header-actions">
+        <el-dropdown @command="handleImportCommand" trigger="click">
+          <el-button type="success">
+            <el-icon><Upload /></el-icon>
+            导入
+            <el-icon class="el-icon--right"><ArrowDown /></el-icon>
+          </el-button>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item command="excel">
+                <el-icon><Document /></el-icon>
+                <span style="margin-left: 8px;">导入Excel</span>
+              </el-dropdown-item>
+              <el-dropdown-item command="word">
+                <el-icon><EditPen /></el-icon>
+                <span style="margin-left: 8px;">导入Word</span>
+              </el-dropdown-item>
+              <el-dropdown-item command="template" divided>
+                <el-icon><Download /></el-icon>
+                <span style="margin-left: 8px;">下载模板</span>
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+        
+        <el-button @click="handleExportAll">
+          <el-icon><Download /></el-icon>
+          导出全部
+        </el-button>
+        
+        <el-button v-if="selectedIds.length > 0" type="warning" @click="handleExportSelected">
+          <el-icon><Download /></el-icon>
+          导出选中 ({{ selectedIds.length }})
+        </el-button>
+        
+        <el-button type="primary" @click="handleAdd">
+          <el-icon><Plus /></el-icon>
+          新增题目
+        </el-button>
+      </div>
     </div>
     
     <div class="card-container mb-20">
@@ -43,7 +79,13 @@
     </div>
     
     <div class="card-container">
-      <el-table :data="tableData" v-loading="loading" stripe>
+      <el-table 
+        :data="tableData" 
+        v-loading="loading" 
+        stripe
+        @selection-change="handleSelectionChange"
+      >
+        <el-table-column type="selection" width="50" />
         <el-table-column prop="id" label="ID" width="80" />
         <el-table-column prop="categoryName" label="分类" width="120" />
         <el-table-column prop="type" label="题型" width="100">
@@ -51,7 +93,17 @@
             {{ getQuestionTypeName(row.type) }}
           </template>
         </el-table-column>
-        <el-table-column prop="title" label="题目内容" show-overflow-tooltip />
+        <el-table-column prop="title" label="题目内容" show-overflow-tooltip>
+          <template #default="{ row }">
+            <div>
+              <span>{{ row.title }}</span>
+              <el-tag v-if="row.titleImage" type="info" size="small" style="margin-left: 8px;">
+                <el-icon><Picture /></el-icon>
+                有图
+              </el-tag>
+            </div>
+          </template>
+        </el-table-column>
         <el-table-column prop="difficulty" label="难度" width="80">
           <template #default="{ row }">
             <el-tag :type="getDifficultyTagType(row.difficulty)">
@@ -80,7 +132,7 @@
       />
     </div>
     
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="800px">
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="900px">
       <el-form :model="questionForm" :rules="rules" ref="formRef" label-width="100px">
         <el-row :gutter="20">
           <el-col :span="12">
@@ -108,14 +160,43 @@
           <el-input v-model="questionForm.title" type="textarea" :rows="3" placeholder="请输入题目内容" />
         </el-form-item>
         
+        <el-form-item label="题目图片">
+          <el-upload
+            v-model:file-list="titleImageList"
+            action="/api/upload/image"
+            list-type="picture-card"
+            :limit="1"
+            :on-success="handleTitleImageSuccess"
+            :on-remove="handleTitleImageRemove"
+            accept="image/*"
+          >
+            <el-icon><Plus /></el-icon>
+          </el-upload>
+          <div class="upload-tip">支持 JPG、PNG、GIF 格式，图片将显示在题目内容下方</div>
+        </el-form-item>
+        
         <el-form-item v-if="questionForm.type === 1 || questionForm.type === 2" label="选项">
-          <div v-for="(opt, index) in options" :key="index" style="margin-bottom: 10px;">
+          <div v-for="(opt, index) in options" :key="index" class="option-item">
             <el-input
               v-model="opt.label"
               :placeholder="String.fromCharCode(65 + index) + ' 选项'"
               style="width: 80px; margin-right: 10px;"
             />
-            <el-input v-model="opt.content" placeholder="选项内容" style="width: calc(100% - 100px);" />
+            <el-input v-model="opt.content" placeholder="选项内容" style="width: calc(100% - 160px);" />
+            <el-upload
+              v-model:file-list="opt.imageList"
+              action="/api/upload/image"
+              :limit="1"
+              :on-success="(res, file, fileList) => handleOptionImageSuccess(index, res)"
+              :on-remove="() => handleOptionImageRemove(index)"
+              accept="image/*"
+              style="width: 60px; margin-left: 10px;"
+            >
+              <el-button type="primary" link>
+                <el-icon><Picture /></el-icon>
+                图片
+              </el-button>
+            </el-upload>
           </div>
         </el-form-item>
         
@@ -123,8 +204,36 @@
           <el-input v-model="questionForm.answer" type="textarea" :rows="2" placeholder="请输入答案" />
         </el-form-item>
         
+        <el-form-item label="答案图片">
+          <el-upload
+            v-model:file-list="answerImageList"
+            action="/api/upload/image"
+            list-type="picture-card"
+            :limit="1"
+            :on-success="handleAnswerImageSuccess"
+            :on-remove="handleAnswerImageRemove"
+            accept="image/*"
+          >
+            <el-icon><Plus /></el-icon>
+          </el-upload>
+        </el-form-item>
+        
         <el-form-item label="解析">
           <el-input v-model="questionForm.analysis" type="textarea" :rows="2" placeholder="请输入解析" />
+        </el-form-item>
+        
+        <el-form-item label="解析图片">
+          <el-upload
+            v-model:file-list="analysisImageList"
+            action="/api/upload/image"
+            list-type="picture-card"
+            :limit="1"
+            :on-success="handleAnalysisImageSuccess"
+            :on-remove="handleAnalysisImageRemove"
+            accept="image/*"
+          >
+            <el-icon><Plus /></el-icon>
+          </el-upload>
         </el-form-item>
         
         <el-row :gutter="20">
@@ -154,13 +263,109 @@
         <el-button type="primary" :loading="submitLoading" @click="handleSubmit">确定</el-button>
       </template>
     </el-dialog>
+    
+    <el-dialog v-model="importDialogVisible" title="导入题目" width="500px">
+      <el-tabs v-model="importType">
+        <el-tab-pane label="Excel导入" name="excel">
+          <div class="import-info">
+            <p>支持格式：.xlsx, .xls</p>
+            <p>请先<a href="javascript:void(0)" @click="handleDownloadTemplate">下载模板</a>，按模板格式填写后上传</p>
+          </div>
+          <el-upload
+            ref="excelUploadRef"
+            :auto-upload="false"
+            :on-change="handleExcelFileChange"
+            :limit="1"
+            accept=".xlsx,.xls"
+            drag
+          >
+            <el-icon class="el-icon--upload"><UploadFilled /></el-icon>
+            <div class="el-upload__text">
+              将文件拖到此处，或<em>点击上传</em>
+            </div>
+            <template #tip>
+              <div class="el-upload__tip">只能上传 xlsx/xls 文件</div>
+            </template>
+          </el-upload>
+        </el-tab-pane>
+        
+        <el-tab-pane label="Word导入" name="word">
+          <div class="import-info">
+            <p>支持格式：.docx</p>
+            <p>Word文档格式说明：</p>
+            <ul>
+              <li>每行题目以【单选题】【多选题】等开头</li>
+              <li>选项以A、B、C、D开头</li>
+              <li>答案以"答案："开头</li>
+              <li>解析以"解析："开头</li>
+            </ul>
+          </div>
+          <el-upload
+            ref="wordUploadRef"
+            :auto-upload="false"
+            :on-change="handleWordFileChange"
+            :limit="1"
+            accept=".docx"
+            drag
+          >
+            <el-icon class="el-icon--upload"><UploadFilled /></el-icon>
+            <div class="el-upload__text">
+              将文件拖到此处，或<em>点击上传</em>
+            </div>
+            <template #tip>
+              <div class="el-upload__tip">只能上传 docx 文件</div>
+            </template>
+          </el-upload>
+        </el-tab-pane>
+      </el-tabs>
+      
+      <template #footer>
+        <el-button @click="importDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="importLoading" @click="handleImport">开始导入</el-button>
+      </template>
+    </el-dialog>
+    
+    <el-dialog v-model="importResultVisible" title="导入结果" width="500px">
+      <div class="import-result">
+        <div class="result-summary">
+          <el-statistic title="成功" :value="importResult.successCount" class="success-stat" />
+          <el-statistic title="失败" :value="importResult.failCount" class="fail-stat" />
+          <el-statistic title="总计" :value="importResult.totalCount" />
+        </div>
+        
+        <el-divider />
+        
+        <div v-if="importResult.errors && importResult.errors.length > 0">
+          <h4>错误详情：</h4>
+          <div class="error-list">
+            <div v-for="(error, index) in importResult.errors" :key="index" class="error-item">
+              {{ error }}
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <template #footer>
+        <el-button type="primary" @click="handleImportResultClose">确定</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
 import { reactive, ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { getQuestionList, addQuestion, updateQuestion, deleteQuestion, getCategoryList } from '@/api/question'
+import { 
+  getQuestionList, 
+  addQuestion, 
+  updateQuestion, 
+  deleteQuestion, 
+  getCategoryList,
+  importFromExcel,
+  importFromWord,
+  exportToExcel,
+  exportTemplate
+} from '@/api/question'
 
 const loading = ref(false)
 const submitLoading = ref(false)
@@ -169,9 +374,28 @@ const total = ref(0)
 const categoryList = ref([])
 const dialogVisible = ref(false)
 const formRef = ref(null)
+const selectedIds = ref([])
 
 const isEdit = ref(false)
 const dialogTitle = computed(() => isEdit.value ? '编辑题目' : '新增题目')
+
+const importDialogVisible = ref(false)
+const importResultVisible = ref(false)
+const importLoading = ref(false)
+const importType = ref('excel')
+const currentFile = ref(null)
+const excelUploadRef = ref(null)
+const wordUploadRef = ref(null)
+const importResult = ref({
+  successCount: 0,
+  failCount: 0,
+  totalCount: 0,
+  errors: []
+})
+
+const titleImageList = ref([])
+const answerImageList = ref([])
+const analysisImageList = ref([])
 
 const queryForm = reactive({
   categoryId: null,
@@ -192,14 +416,18 @@ const questionForm = reactive({
   analysis: '',
   difficulty: 1,
   knowledgePoint: '',
-  score: 1
+  score: 1,
+  titleImage: '',
+  answerImage: '',
+  analysisImage: '',
+  optionImages: ''
 })
 
 const options = ref([
-  { label: 'A', content: '' },
-  { label: 'B', content: '' },
-  { label: 'C', content: '' },
-  { label: 'D', content: '' }
+  { label: 'A', content: '', imageList: [], image: '' },
+  { label: 'B', content: '', imageList: [], image: '' },
+  { label: 'C', content: '', imageList: [], image: '' },
+  { label: 'D', content: '', imageList: [], image: '' }
 ])
 
 const rules = {
@@ -272,8 +500,11 @@ const handleReset = () => {
   fetchData()
 }
 
-const handleAdd = () => {
-  isEdit.value = false
+const handleSelectionChange = (selection) => {
+  selectedIds.value = selection.map(item => item.id)
+}
+
+const resetQuestionForm = () => {
   Object.assign(questionForm, {
     id: null,
     categoryId: null,
@@ -284,14 +515,28 @@ const handleAdd = () => {
     analysis: '',
     difficulty: 1,
     knowledgePoint: '',
-    score: 1
+    score: 1,
+    titleImage: '',
+    answerImage: '',
+    analysisImage: '',
+    optionImages: ''
   })
+  
   options.value = [
-    { label: 'A', content: '' },
-    { label: 'B', content: '' },
-    { label: 'C', content: '' },
-    { label: 'D', content: '' }
+    { label: 'A', content: '', imageList: [], image: '' },
+    { label: 'B', content: '', imageList: [], image: '' },
+    { label: 'C', content: '', imageList: [], image: '' },
+    { label: 'D', content: '', imageList: [], image: '' }
   ]
+  
+  titleImageList.value = []
+  answerImageList.value = []
+  analysisImageList.value = []
+}
+
+const handleAdd = () => {
+  isEdit.value = false
+  resetQuestionForm()
   dialogVisible.value = true
 }
 
@@ -301,16 +546,25 @@ const handleEdit = (row) => {
   
   if (row.options) {
     try {
-      options.value = JSON.parse(row.options)
+      const parsedOptions = JSON.parse(row.options)
+      options.value = parsedOptions.map(opt => ({
+        ...opt,
+        imageList: opt.image ? [{ name: opt.image, url: opt.image }] : [],
+        image: opt.image || ''
+      }))
     } catch {
       options.value = [
-        { label: 'A', content: '' },
-        { label: 'B', content: '' },
-        { label: 'C', content: '' },
-        { label: 'D', content: '' }
+        { label: 'A', content: '', imageList: [], image: '' },
+        { label: 'B', content: '', imageList: [], image: '' },
+        { label: 'C', content: '', imageList: [], image: '' },
+        { label: 'D', content: '', imageList: [], image: '' }
       ]
     }
   }
+  
+  titleImageList.value = row.titleImage ? [{ name: 'image', url: row.titleImage }] : []
+  answerImageList.value = row.answerImage ? [{ name: 'image', url: row.answerImage }] : []
+  analysisImageList.value = row.analysisImage ? [{ name: 'image', url: row.analysisImage }] : []
   
   dialogVisible.value = true
 }
@@ -327,11 +581,60 @@ const handleDelete = (row) => {
   })
 }
 
+const handleTitleImageSuccess = (response) => {
+  if (response.code === 200) {
+    questionForm.titleImage = response.data
+  }
+}
+
+const handleTitleImageRemove = () => {
+  questionForm.titleImage = ''
+}
+
+const handleAnswerImageSuccess = (response) => {
+  if (response.code === 200) {
+    questionForm.answerImage = response.data
+  }
+}
+
+const handleAnswerImageRemove = () => {
+  questionForm.answerImage = ''
+}
+
+const handleAnalysisImageSuccess = (response) => {
+  if (response.code === 200) {
+    questionForm.analysisImage = response.data
+  }
+}
+
+const handleAnalysisImageRemove = () => {
+  questionForm.analysisImage = ''
+}
+
+const handleOptionImageSuccess = (index, response) => {
+  if (response.code === 200) {
+    options.value[index].image = response.data
+  }
+}
+
+const handleOptionImageRemove = (index) => {
+  options.value[index].image = ''
+  options.value[index].imageList = []
+}
+
 const handleSubmit = async () => {
   await formRef.value?.validate()
   
   if (questionForm.type === 1 || questionForm.type === 2) {
-    questionForm.options = JSON.stringify(options.value.filter(opt => opt.content.trim()))
+    const optionsToSave = options.value
+      .filter(opt => opt.content.trim() || opt.image)
+      .map(opt => ({
+        label: opt.label,
+        content: opt.content,
+        image: opt.image
+      }))
+    
+    questionForm.options = JSON.stringify(optionsToSave)
   } else {
     questionForm.options = ''
   }
@@ -352,8 +655,205 @@ const handleSubmit = async () => {
   }
 }
 
+const handleImportCommand = (command) => {
+  if (command === 'template') {
+    handleDownloadTemplate()
+  } else {
+    importType.value = command
+    currentFile.value = null
+    if (excelUploadRef.value) excelUploadRef.value.clearFiles()
+    if (wordUploadRef.value) wordUploadRef.value.clearFiles()
+    importDialogVisible.value = true
+  }
+}
+
+const handleExcelFileChange = (file) => {
+  currentFile.value = file.raw
+}
+
+const handleWordFileChange = (file) => {
+  currentFile.value = file.raw
+}
+
+const handleDownloadTemplate = async () => {
+  try {
+    const res = await exportTemplate()
+    const blob = new Blob([res], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = '题目导入模板.xlsx'
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+    ElMessage.success('模板下载成功')
+  } catch (error) {
+    ElMessage.error('下载失败')
+  }
+}
+
+const handleImport = async () => {
+  if (!currentFile.value) {
+    ElMessage.warning('请选择要导入的文件')
+    return
+  }
+  
+  importLoading.value = true
+  try {
+    const formData = new FormData()
+    formData.append('file', currentFile.value)
+    
+    const res = importType.value === 'excel' 
+      ? await importFromExcel(formData)
+      : await importFromWord(formData)
+    
+    if (res.code === 200) {
+      importResult.value = res.data
+      importDialogVisible.value = false
+      importResultVisible.value = true
+      fetchData()
+    }
+  } catch (error) {
+    ElMessage.error('导入失败')
+  } finally {
+    importLoading.value = false
+  }
+}
+
+const handleImportResultClose = () => {
+  importResultVisible.value = false
+  importResult.value = {
+    successCount: 0,
+    failCount: 0,
+    totalCount: 0,
+    errors: []
+  }
+}
+
+const handleExportAll = async () => {
+  try {
+    const res = await exportToExcel(null)
+    const blob = new Blob([res], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `题目列表_${new Date().toISOString().slice(0, 10)}.xlsx`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+    ElMessage.success('导出成功')
+  } catch (error) {
+    ElMessage.error('导出失败')
+  }
+}
+
+const handleExportSelected = async () => {
+  if (selectedIds.value.length === 0) {
+    ElMessage.warning('请选择要导出的题目')
+    return
+  }
+  
+  try {
+    const res = await exportToExcel(selectedIds.value)
+    const blob = new Blob([res], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `选中题目_${new Date().toISOString().slice(0, 10)}.xlsx`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+    ElMessage.success('导出成功')
+  } catch (error) {
+    ElMessage.error('导出失败')
+  }
+}
+
 onMounted(() => {
   fetchCategoryList()
   fetchData()
 })
 </script>
+
+<style scoped>
+.header-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.option-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.upload-tip {
+  font-size: 12px;
+  color: #909399;
+  margin-top: 8px;
+}
+
+.import-info {
+  margin-bottom: 20px;
+  padding: 15px;
+  background: #f5f7fa;
+  border-radius: 4px;
+}
+
+.import-info p {
+  margin: 5px 0;
+  color: #606266;
+}
+
+.import-info ul {
+  margin: 10px 0 0 20px;
+  padding: 0;
+}
+
+.import-info li {
+  margin: 5px 0;
+  color: #606266;
+  font-size: 13px;
+}
+
+.import-result {
+  text-align: center;
+}
+
+.result-summary {
+  display: flex;
+  justify-content: center;
+  gap: 40px;
+}
+
+.success-stat {
+  color: #67c23a;
+}
+
+.fail-stat {
+  color: #f56c6c;
+}
+
+.error-list {
+  max-height: 200px;
+  overflow-y: auto;
+  text-align: left;
+  background: #fff0f0;
+  border-radius: 4px;
+  padding: 10px;
+}
+
+.error-item {
+  color: #f56c6c;
+  font-size: 13px;
+  padding: 5px 0;
+  border-bottom: 1px solid #ffd0d0;
+}
+
+.error-item:last-child {
+  border-bottom: none;
+}
+</style>

@@ -8,6 +8,10 @@ import com.exam.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -253,6 +257,251 @@ public class StatisticsService {
         return Result.success(result);
     }
     
+    public Result<Map<String, Object>> getPersonalScoreTrend(UserPrincipal user, int days) {
+        LocalDateTime endTime = LocalDateTime.now();
+        LocalDateTime startTime = endTime.minusDays(days);
+        
+        List<ExamRecord> records = examRecordMapper.selectList(
+                new LambdaQueryWrapper<ExamRecord>()
+                        .eq(ExamRecord::getUserId, user.getUserId())
+                        .eq(ExamRecord::getStatus, 2)
+                        .ge(ExamRecord::getSubmitTime, startTime)
+                        .orderByAsc(ExamRecord::getSubmitTime)
+        );
+        
+        Map<String, Object> result = new HashMap<>();
+        
+        List<Map<String, Object>> trendData = new ArrayList<>();
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM-dd");
+        
+        for (ExamRecord record : records) {
+            Map<String, Object> item = new HashMap<>();
+            Exam exam = examMapper.selectById(record.getExamId());
+            
+            item.put("examId", record.getExamId());
+            item.put("examName", exam != null ? exam.getName() : "未知考试");
+            item.put("date", record.getSubmitTime() != null ? record.getSubmitTime().format(formatter) : "");
+            item.put("score", record.getScore());
+            item.put("totalScore", record.getTotalScore());
+            item.put("scoreRate", record.getTotalScore() > 0 
+                    ? Math.round((double) record.getScore() / record.getTotalScore() * 10000.0) / 100.0 
+                    : 0);
+            item.put("isPassed", record.getIsPassed());
+            
+            trendData.add(item);
+        }
+        
+        result.put("trendData", trendData);
+        result.put("totalExams", records.size());
+        
+        if (!records.isEmpty()) {
+            double avgScore = records.stream()
+                    .mapToInt(ExamRecord::getScore)
+                    .average()
+                    .orElse(0);
+            result.put("avgScore", Math.round(avgScore * 100.0) / 100.0);
+            
+            int maxScore = records.stream()
+                    .mapToInt(ExamRecord::getScore)
+                    .max()
+                    .orElse(0);
+            result.put("maxScore", maxScore);
+            
+            int minScore = records.stream()
+                    .mapToInt(ExamRecord::getScore)
+                    .min()
+                    .orElse(0);
+            result.put("minScore", minScore);
+        }
+        
+        return Result.success(result);
+    }
+    
+    public Result<Map<String, Object>> getClassScoreTrend(Long classId, Long examTemplateId, int days) {
+        LocalDateTime endTime = LocalDateTime.now();
+        LocalDateTime startTime = endTime.minusDays(days);
+        
+        List<Exam> exams = examMapper.selectList(
+                new LambdaQueryWrapper<Exam>()
+                        .eq(examTemplateId != null, Exam::getTemplateId, examTemplateId)
+                        .ge(Exam::getCreateTime, startTime)
+                        .orderByAsc(Exam::getCreateTime)
+        );
+        
+        Map<String, Object> result = new HashMap<>();
+        List<Map<String, Object>> trendData = new ArrayList<>();
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM-dd");
+        
+        for (Exam exam : exams) {
+            List<ExamRecord> records = examRecordMapper.selectList(
+                    new LambdaQueryWrapper<ExamRecord>()
+                            .eq(ExamRecord::getExamId, exam.getId())
+                            .eq(ExamRecord::getStatus, 2)
+            );
+            
+            if (!records.isEmpty()) {
+                Map<String, Object> item = new HashMap<>();
+                item.put("examId", exam.getId());
+                item.put("examName", exam.getName());
+                item.put("date", exam.getCreateTime() != null ? exam.getCreateTime().format(formatter) : "");
+                
+                double avgScore = records.stream()
+                        .mapToInt(ExamRecord::getScore)
+                        .average()
+                        .orElse(0);
+                item.put("avgScore", Math.round(avgScore * 100.0) / 100.0);
+                
+                int maxScore = records.stream()
+                        .mapToInt(ExamRecord::getScore)
+                        .max()
+                        .orElse(0);
+                item.put("maxScore", maxScore);
+                
+                int minScore = records.stream()
+                        .mapToInt(ExamRecord::getScore)
+                        .min()
+                        .orElse(0);
+                item.put("minScore", minScore);
+                
+                long passCount = records.stream()
+                        .filter(r -> r.getIsPassed() != null && r.getIsPassed() == 1)
+                        .count();
+                item.put("passRate", Math.round((double) passCount / records.size() * 10000.0) / 100.0);
+                item.put("totalCount", records.size());
+                
+                trendData.add(item);
+            }
+        }
+        
+        result.put("trendData", trendData);
+        result.put("totalExams", trendData.size());
+        
+        return Result.success(result);
+    }
+    
+    public Result<Map<String, Object>> getExamAnalysis(Long examId) {
+        List<ExamRecord> records = examRecordMapper.selectList(
+                new LambdaQueryWrapper<ExamRecord>()
+                        .eq(ExamRecord::getExamId, examId)
+                        .eq(ExamRecord::getStatus, 2)
+        );
+        
+        Map<String, Object> result = new HashMap<>();
+        
+        Exam exam = examMapper.selectById(examId);
+        result.put("exam", exam);
+        
+        if (records.isEmpty()) {
+            result.put("totalParticipants", 0);
+            return Result.success(result);
+        }
+        
+        result.put("totalParticipants", records.size());
+        
+        List<AnswerRecord> allAnswerRecords = answerRecordMapper.selectList(
+                new LambdaQueryWrapper<AnswerRecord>()
+                        .eq(AnswerRecord::getExamId, examId)
+        );
+        
+        Set<Long> questionIds = allAnswerRecords.stream()
+                .map(AnswerRecord::getQuestionId)
+                .collect(Collectors.toSet());
+        
+        List<Question> questions = questionMapper.selectBatchIds(new ArrayList<>(questionIds));
+        Map<Long, Question> questionMap = questions.stream()
+                .collect(Collectors.toMap(Question::getId, q -> q));
+        
+        Map<Long, QuestionAnalysis> questionAnalysisMap = new HashMap<>();
+        
+        for (Long questionId : questionIds) {
+            QuestionAnalysis qa = new QuestionAnalysis();
+            qa.setQuestionId(questionId);
+            qa.setQuestion(questionMap.get(questionId));
+            
+            List<AnswerRecord> answersForQuestion = allAnswerRecords.stream()
+                    .filter(ar -> ar.getQuestionId().equals(questionId))
+                    .collect(Collectors.toList());
+            
+            qa.setTotalCount(answersForQuestion.size());
+            
+            long correctCount = answersForQuestion.stream()
+                    .filter(ar -> ar.getIsCorrect() != null && ar.getIsCorrect() == 1)
+                    .count();
+            qa.setCorrectCount((int) correctCount);
+            
+            qa.setCorrectRate(qa.getTotalCount() > 0 
+                    ? Math.round((double) correctCount / qa.getTotalCount() * 10000.0) / 100.0 
+                    : 0);
+            
+            double avgScore = answersForQuestion.stream()
+                    .mapToInt(ar -> ar.getUserScore() != null ? ar.getUserScore() : 0)
+                    .average()
+                    .orElse(0);
+            qa.setAvgScore(Math.round(avgScore * 100.0) / 100.0);
+            
+            Map<String, Integer> optionDistribution = new HashMap<>();
+            for (AnswerRecord ar : answersForQuestion) {
+                String userAnswer = ar.getUserAnswer();
+                if (userAnswer != null) {
+                    optionDistribution.put(userAnswer, optionDistribution.getOrDefault(userAnswer, 0) + 1);
+                }
+            }
+            qa.setOptionDistribution(optionDistribution);
+            
+            questionAnalysisMap.put(questionId, qa);
+        }
+        
+        List<QuestionAnalysis> questionAnalyses = new ArrayList<>(questionAnalysisMap.values());
+        questionAnalyses.sort((qa1, qa2) -> Double.compare(qa1.getCorrectRate(), qa2.getCorrectRate()));
+        
+        result.put("questionAnalyses", questionAnalyses);
+        
+        List<QuestionAnalysis> difficultQuestions = questionAnalyses.stream()
+                .filter(qa -> qa.getCorrectRate() < 40)
+                .collect(Collectors.toList());
+        result.put("difficultQuestions", difficultQuestions);
+        
+        List<QuestionAnalysis> easyQuestions = questionAnalyses.stream()
+                .filter(qa -> qa.getCorrectRate() > 80)
+                .collect(Collectors.toList());
+        result.put("easyQuestions", easyQuestions);
+        
+        Map<String, Object> difficultySummary = new HashMap<>();
+        Map<String, Integer> typeCorrectCounts = new HashMap<>();
+        Map<String, Integer> typeTotalCounts = new HashMap<>();
+        
+        for (QuestionAnalysis qa : questionAnalyses) {
+            Question q = qa.getQuestion();
+            if (q != null) {
+                String typeName = getQuestionTypeName(q.getType());
+                typeCorrectCounts.put(typeName, typeCorrectCounts.getOrDefault(typeName, 0) + qa.getCorrectCount());
+                typeTotalCounts.put(typeName, typeTotalCounts.getOrDefault(typeName, 0) + qa.getTotalCount());
+            }
+        }
+        
+        Map<String, Double> typeAvgCorrectRate = new HashMap<>();
+        for (String type : typeTotalCounts.keySet()) {
+            int total = typeTotalCounts.get(type);
+            int correct = typeCorrectCounts.get(type);
+            typeAvgCorrectRate.put(type, total > 0 
+                    ? Math.round((double) correct / total * 10000.0) / 100.0 
+                    : 0);
+        }
+        
+        difficultySummary.put("typeCorrectCounts", typeCorrectCounts);
+        difficultySummary.put("typeTotalCounts", typeTotalCounts);
+        difficultySummary.put("typeAvgCorrectRate", typeAvgCorrectRate);
+        result.put("difficultySummary", difficultySummary);
+        
+        double overallCorrectRate = questionAnalyses.stream()
+                .mapToDouble(QuestionAnalysis::getCorrectRate)
+                .average()
+                .orElse(0);
+        result.put("overallCorrectRate", Math.round(overallCorrectRate * 100.0) / 100.0);
+        
+        return Result.success(result);
+    }
+    
     private String getQuestionTypeName(Integer type) {
         return switch (type) {
             case 1 -> "单选题";
@@ -272,5 +521,16 @@ public class StatisticsService {
             case 3 -> "困难";
             default -> "未知";
         };
+    }
+    
+    @lombok.Data
+    public static class QuestionAnalysis {
+        private Long questionId;
+        private Question question;
+        private Integer totalCount;
+        private Integer correctCount;
+        private Double correctRate;
+        private Double avgScore;
+        private Map<String, Integer> optionDistribution;
     }
 }
