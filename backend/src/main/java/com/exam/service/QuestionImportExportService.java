@@ -244,10 +244,10 @@ public class QuestionImportExportService {
                 
                 if (question.getType() == 1 || question.getType() == 2) {
                     try {
-                        List<Map<String, String>> options = JSON.parseArray(question.getOptions(), Map.class);
+                        List<com.alibaba.fastjson2.JSONObject> options = JSON.parseArray(question.getOptions(), com.alibaba.fastjson2.JSONObject.class);
                         for (int j = 0; j < 4; j++) {
                             if (options != null && j < options.size()) {
-                                setCellValue(row, 3 + j, options.get(j).get("content"), contentStyle);
+                                setCellValue(row, 3 + j, options.get(j).getString("content"), contentStyle);
                             } else {
                                 setCellValue(row, 3 + j, "", contentStyle);
                             }
@@ -417,9 +417,9 @@ public class QuestionImportExportService {
                                text.startsWith("D、") || text.startsWith("D.")) {
                         if (currentQuestion != null && (currentQuestion.getType() == 1 || currentQuestion.getType() == 2)) {
                             String optionsJson = currentQuestion.getOptions();
-                            List<Map<String, String>> options;
+                            List<com.alibaba.fastjson2.JSONObject> options;
                             try {
-                                options = JSON.parseArray(optionsJson, Map.class);
+                                options = JSON.parseArray(optionsJson, com.alibaba.fastjson2.JSONObject.class);
                             } catch (Exception e) {
                                 options = new ArrayList<>();
                             }
@@ -427,7 +427,10 @@ public class QuestionImportExportService {
                             Map<String, String> opt = new HashMap<>();
                             opt.put("label", text.substring(0, 1));
                             opt.put("content", text.substring(2).trim());
-                            options.add(opt);
+                            
+                            com.alibaba.fastjson2.JSONObject jsonOpt = new com.alibaba.fastjson2.JSONObject();
+                            jsonOpt.putAll(opt);
+                            options.add(jsonOpt);
                             currentQuestion.setOptions(JSON.toJSONString(options));
                         }
                     } else if (currentQuestion != null && !text.isEmpty()) {
