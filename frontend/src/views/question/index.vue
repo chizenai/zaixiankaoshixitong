@@ -187,9 +187,10 @@
             list-type="picture-card"
             :limit="1"
             :headers="uploadHeaders"
-            :on-success="handleTitleImageSuccess"
+            :auto-upload="false"
+            :on-change="(file) => handleImageSelect(file, 'title')"
             :on-remove="handleTitleImageRemove"
-            :on-preview="handleImagePreview"
+            :on-preview="(file) => handleImageAction(file, 'title')"
             accept="image/*"
           >
             <el-icon><Plus /></el-icon>
@@ -210,9 +211,10 @@
               action="/api/upload/image"
               :limit="1"
               :headers="uploadHeaders"
-              :on-success="(res, file, fileList) => handleOptionImageSuccess(index, res)"
+              :auto-upload="false"
+              :on-change="(file) => handleImageSelect(file, 'option', index)"
               :on-remove="() => handleOptionImageRemove(index)"
-              :on-preview="(file) => handleImagePreview(file)"
+              :on-preview="(file) => handleImageAction(file, 'option', index)"
               accept="image/*"
               style="width: 60px; margin-left: 10px;"
             >
@@ -235,9 +237,10 @@
             list-type="picture-card"
             :limit="1"
             :headers="uploadHeaders"
-            :on-success="handleAnswerImageSuccess"
+            :auto-upload="false"
+            :on-change="(file) => handleImageSelect(file, 'answer')"
             :on-remove="handleAnswerImageRemove"
-            :on-preview="handleImagePreview"
+            :on-preview="(file) => handleImageAction(file, 'answer')"
             accept="image/*"
           >
             <el-icon><Plus /></el-icon>
@@ -255,9 +258,10 @@
             list-type="picture-card"
             :limit="1"
             :headers="uploadHeaders"
-            :on-success="handleAnalysisImageSuccess"
+            :auto-upload="false"
+            :on-change="(file) => handleImageSelect(file, 'analysis')"
             :on-remove="handleAnalysisImageRemove"
-            :on-preview="handleImagePreview"
+            :on-preview="(file) => handleImageAction(file, 'analysis')"
             accept="image/*"
           >
             <el-icon><Plus /></el-icon>
@@ -396,7 +400,20 @@
       <div class="image-preview-container">
         <img :src="previewImageUrl" alt="预览图片" style="width: 100%; display: block;" />
       </div>
+      <template #footer>
+        <el-button @click="previewVisible = false">关闭</el-button>
+        <el-button type="primary" @click="handleStartCropFromPreview">
+          <el-icon><Scissors /></el-icon>
+          裁剪图片
+        </el-button>
+      </template>
     </el-dialog>
+    
+    <ImageCropper
+      v-model="cropperVisible"
+      :image-src="cropperImageSrc"
+      @crop-success="handleCropSuccess"
+    />
   </div>
 </template>
 
@@ -417,6 +434,8 @@ import {
   exportTemplate
 } from '@/api/question'
 import { toggleFavorite, checkFavorite } from '@/api/favorite'
+import { uploadImage } from '@/api/upload'
+import ImageCropper from '@/components/ImageCropper/index.vue'
 
 const uploadHeaders = computed(() => {
   const token = localStorage.getItem('token')
@@ -458,6 +477,20 @@ const batchLoading = ref(false)
 const titleImageList = ref([])
 const answerImageList = ref([])
 const analysisImageList = ref([])
+
+const cropperVisible = ref(false)
+const cropperImageSrc = ref('')
+const currentCropContext = ref({
+  type: '',
+  optionIndex: null
+})
+
+const previewVisible = ref(false)
+const previewImageUrl = ref('')
+const currentPreviewContext = ref({
+  type: '',
+  optionIndex: null
+})
 
 const queryForm = reactive({
   categoryId: null,
@@ -702,14 +735,70 @@ const handleOptionImageRemove = (index) => {
   options.value[index].imageList = []
 }
 
-const previewVisible = ref(false)
-const previewImageUrl = ref('')
+const handleImageSelect = (file, type, optionIndex = null) => {
+  if (!file.raw) return
+  
+  const reader = new FileReader()
+  reader.onload = (e) => {
+    cropperImageSrc.value = e.target.result
+    currentCropContext.value = { type, optionIndex }
+    cropperVisible.value = true
+  }
+  reader.readAsDataURL(file.raw)
+}
 
-const handleImagePreview = (file) => {
+const handleImageAction = (file, type, optionIndex = null) => {
   const url = file.response?.data || file.url
-  if (url) {
-    previewImageUrl.value = url
-    previewVisible.value = true
+  if (!url) return
+  
+  previewImageUrl.value = url
+  currentPreviewContext.value = { type, optionIndex }
+  previewVisible.value = true
+}
+
+const handleStartCropFromPreview = () => {
+  previewVisible.value = false
+  cropperImageSrc.value = previewImageUrl.value
+  currentCropContext.value = { ...currentPreviewContext.value }
+  cropperVisible.value = true
+}
+
+const handleCropSuccess = async (cropData) => {
+  const { blob, name } = cropData
+  const { type, optionIndex } = currentCropContext.value
+  
+  const file = new File([blob], name, { type: blob.type })
+  
+  try {
+    const res = await uploadImage(file)
+    if (res.code === 200) {
+      const imageUrl = res.data
+      
+      switch (type) {
+        case 'title':
+          questionForm.titleImage = imageUrl
+          titleImageList.value = [{ name: name, url: imageUrl, response: { data: imageUrl } }]
+          break
+        case 'answer':
+          questionForm.answerImage = imageUrl
+          answerImageList.value = [{ name: name, url: imageUrl, response: { data: imageUrl } }]
+          break
+        case 'analysis':
+          questionForm.analysisImage = imageUrl
+          analysisImageList.value = [{ name: name, url: imageUrl, response: { data: imageUrl } }]
+          break
+        case 'option':
+          if (optionIndex !== null && options.value[optionIndex]) {
+            options.value[optionIndex].image = imageUrl
+            options.value[optionIndex].imageList = [{ name: name, url: imageUrl, response: { data: imageUrl } }]
+          }
+          break
+      }
+      
+      ElMessage.success('图片上传成功')
+    }
+  } catch (error) {
+    ElMessage.error('图片上传失败')
   }
 }
 
