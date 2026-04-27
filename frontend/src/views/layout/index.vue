@@ -84,9 +84,20 @@
               <el-icon><DocumentCopy /></el-icon>
               <span>我的考试</span>
             </el-menu-item>
+            <el-menu-item index="/favorite">
+              <el-icon><Star /></el-icon>
+              <span>我的收藏</span>
+            </el-menu-item>
             <el-menu-item index="/wrong-analysis">
               <el-icon><Warning /></el-icon>
               <span>错题分析</span>
+            </el-menu-item>
+          </template>
+          
+          <template v-else>
+            <el-menu-item index="/favorite">
+              <el-icon><Star /></el-icon>
+              <span>我的收藏</span>
             </el-menu-item>
           </template>
           

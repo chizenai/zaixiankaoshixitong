@@ -636,36 +636,43 @@ const handleDelete = (row) => {
 const handleTitleImageSuccess = (response) => {
   if (response.code === 200) {
     questionForm.titleImage = response.data
+    titleImageList.value = [{ name: 'image', url: response.data }]
   }
 }
 
-const handleTitleImageRemove = () => {
+const handleTitleImageRemove = (file, fileList) => {
   questionForm.titleImage = ''
+  titleImageList.value = []
 }
 
 const handleAnswerImageSuccess = (response) => {
   if (response.code === 200) {
     questionForm.answerImage = response.data
+    answerImageList.value = [{ name: 'image', url: response.data }]
   }
 }
 
-const handleAnswerImageRemove = () => {
+const handleAnswerImageRemove = (file, fileList) => {
   questionForm.answerImage = ''
+  answerImageList.value = []
 }
 
 const handleAnalysisImageSuccess = (response) => {
   if (response.code === 200) {
     questionForm.analysisImage = response.data
+    analysisImageList.value = [{ name: 'image', url: response.data }]
   }
 }
 
-const handleAnalysisImageRemove = () => {
+const handleAnalysisImageRemove = (file, fileList) => {
   questionForm.analysisImage = ''
+  analysisImageList.value = []
 }
 
 const handleOptionImageSuccess = (index, response) => {
   if (response.code === 200) {
     options.value[index].image = response.data
+    options.value[index].imageList = [{ name: 'image', url: response.data }]
   }
 }
 

@@ -102,24 +102,28 @@ public class NotificationService {
     }
     
     public Result<Long> getUnreadCount(UserPrincipal user) {
-        LocalDateTime now = LocalDateTime.now();
-        
-        LambdaQueryWrapper<Notification> wrapper = new LambdaQueryWrapper<>();
-        
-        if (user.getRole() == 1) {
-            wrapper.eq(Notification::getStatus, 1)
-                    .gt(Notification::getExpireTime, now);
-        } else {
-            wrapper.eq(Notification::getStatus, 1)
-                    .gt(Notification::getExpireTime, now)
-                    .and(w -> w
-                        .isNull(Notification::getTargetClassId)
-                        .or().eq(Notification::getTargetClassId, 0)
-                    );
+        try {
+            LocalDateTime now = LocalDateTime.now();
+            
+            LambdaQueryWrapper<Notification> wrapper = new LambdaQueryWrapper<>();
+            
+            if (user.getRole() == 1) {
+                wrapper.eq(Notification::getStatus, 1)
+                        .gt(Notification::getExpireTime, now);
+            } else {
+                wrapper.eq(Notification::getStatus, 1)
+                        .gt(Notification::getExpireTime, now)
+                        .and(w -> w
+                            .isNull(Notification::getTargetClassId)
+                            .or().eq(Notification::getTargetClassId, 0)
+                        );
+            }
+            
+            Long count = notificationMapper.selectCount(wrapper);
+            return Result.success(count);
+        } catch (Exception e) {
+            return Result.success(0L);
         }
-        
-        Long count = notificationMapper.selectCount(wrapper);
-        return Result.success(count);
     }
     
     public Result<Notification> getById(Long id) {
