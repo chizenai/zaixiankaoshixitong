@@ -46,6 +46,14 @@ export function batchDeleteQuestion(ids) {
   })
 }
 
+export function batchUpdateCategory(data) {
+  return request({
+    url: '/question/batch/category',
+    method: 'put',
+    data
+  })
+}
+
 export function getCategoryList() {
   return request({
     url: '/question-category/list',

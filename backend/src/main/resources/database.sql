@@ -186,7 +186,18 @@ CREATE TABLE wrong_question (
     INDEX idx_question_id (question_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='错题记录表';
 
--- 10. 草稿表
+-- 10. 题目收藏表
+CREATE TABLE favorite_question (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    question_id BIGINT NOT NULL,
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_user_id (user_id),
+    INDEX idx_question_id (question_id),
+    UNIQUE KEY uk_user_question (user_id, question_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='题目收藏表';
+
+-- 11. 草稿表
 CREATE TABLE draft (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     exam_id BIGINT NOT NULL,
@@ -238,6 +249,24 @@ CREATE TABLE request_log (
     INDEX idx_create_time (create_time),
     INDEX idx_user_id (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='请求日志表';
+
+-- 13. 通知表
+CREATE TABLE notification (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(200) NOT NULL,
+    content TEXT NOT NULL,
+    creator_id BIGINT,
+    creator_name VARCHAR(50),
+    target_class_id BIGINT,
+    status INT DEFAULT 1,
+    expire_time DATETIME,
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted INT DEFAULT 0,
+    INDEX idx_creator_id (creator_id),
+    INDEX idx_status (status),
+    INDEX idx_expire_time (expire_time)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='通知表';
 
 -- ============================================================
 -- 插入初始数据

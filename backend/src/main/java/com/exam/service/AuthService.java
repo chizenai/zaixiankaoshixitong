@@ -11,6 +11,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
+import java.util.Map;
+
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -18,24 +21,47 @@ public class AuthService {
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+    private final CaptchaService captchaService;
     
     public Result<LoginVO> login(LoginDTO loginDTO) {
+        String username = loginDTO.getUsername();
+        
+        if (LoginAttemptService.isCaptchaRequired(username)) {
+            if (loginDTO.getCaptcha() == null || loginDTO.getCaptcha().trim().isEmpty()) {
+                return Result.error(1004, "需要验证码");
+            }
+            
+            if (!captchaService.validateCaptcha(loginDTO.getCaptchaUuid(), loginDTO.getCaptcha())) {
+                return Result.error(1005, "验证码错误");
+            }
+        }
+        
         User user = userMapper.selectOne(
                 new LambdaQueryWrapper<User>()
-                        .eq(User::getUsername, loginDTO.getUsername())
+                        .eq(User::getUsername, username)
         );
         
         if (user == null) {
+            LoginAttemptService.recordLoginFailure(username);
             return Result.error(1002, "用户不存在");
         }
         
         if (user.getStatus() != 1) {
+            LoginAttemptService.recordLoginFailure(username);
             return Result.error(1003, "用户已被禁用");
         }
         
         if (!passwordEncoder.matches(loginDTO.getPassword(), user.getPassword())) {
-            return Result.error(1001, "用户名或密码错误");
+            LoginAttemptService.recordLoginFailure(username);
+            int remaining = LoginAttemptService.getRemainingAttempts(username);
+            if (remaining > 0) {
+                return Result.error(1001, "用户名或密码错误，剩余 " + remaining + " 次机会");
+            } else {
+                return Result.error(1001, "用户名或密码错误，请输入验证码");
+            }
         }
+        
+        LoginAttemptService.resetLoginAttempts(username);
         
         String token = jwtUtil.generateToken(user.getId(), user.getUsername(), user.getRole());
         
@@ -49,6 +75,13 @@ public class AuthService {
                 .build();
         
         return Result.success(loginVO, "登录成功");
+    }
+    
+    public Result<Map<String, Object>> checkCaptchaRequired(String username) {
+        Map<String, Object> result = new HashMap<>();
+        result.put("captchaRequired", LoginAttemptService.isCaptchaRequired(username));
+        result.put("remainingAttempts", LoginAttemptService.getRemainingAttempts(username));
+        return Result.success(result);
     }
     
     public Result<User> getUserInfo(Long userId) {
