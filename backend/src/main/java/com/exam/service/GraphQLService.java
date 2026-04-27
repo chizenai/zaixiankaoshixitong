@@ -1,6 +1,6 @@
 package com.exam.service;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.exam.common.Result;
 import com.exam.dto.GraphQLQueryDTO;
@@ -71,11 +71,11 @@ public class GraphQLService {
     
     private Result<Object> queryQuestions(GraphQLQueryDTO queryDTO) {
         Page<Question> page = new Page<>(queryDTO.getPageNum(), queryDTO.getPageSize());
-        LambdaQueryWrapper<Question> wrapper = new LambdaQueryWrapper<>();
+        QueryWrapper<Question> wrapper = new QueryWrapper<>();
         
         applyWhereCondition(wrapper, queryDTO.getWhere(), Question.class);
         applyOrderBy(wrapper, queryDTO.getOrderBy(), Question.class);
-        wrapper.orderByDesc(Question::getCreateTime);
+        wrapper.orderByDesc("create_time");
         
         Page<Question> result = questionMapper.selectPage(page, wrapper);
         
@@ -95,11 +95,11 @@ public class GraphQLService {
     
     private Result<Object> queryExams(GraphQLQueryDTO queryDTO) {
         Page<Exam> page = new Page<>(queryDTO.getPageNum(), queryDTO.getPageSize());
-        LambdaQueryWrapper<Exam> wrapper = new LambdaQueryWrapper<>();
+        QueryWrapper<Exam> wrapper = new QueryWrapper<>();
         
         applyWhereCondition(wrapper, queryDTO.getWhere(), Exam.class);
         applyOrderBy(wrapper, queryDTO.getOrderBy(), Exam.class);
-        wrapper.orderByDesc(Exam::getCreateTime);
+        wrapper.orderByDesc("create_time");
         
         Page<Exam> result = examMapper.selectPage(page, wrapper);
         
@@ -119,11 +119,11 @@ public class GraphQLService {
     
     private Result<Object> queryUsers(GraphQLQueryDTO queryDTO) {
         Page<User> page = new Page<>(queryDTO.getPageNum(), queryDTO.getPageSize());
-        LambdaQueryWrapper<User> wrapper = new LambdaQueryWrapper<>();
+        QueryWrapper<User> wrapper = new QueryWrapper<>();
         
         applyWhereCondition(wrapper, queryDTO.getWhere(), User.class);
         applyOrderBy(wrapper, queryDTO.getOrderBy(), User.class);
-        wrapper.orderByDesc(User::getCreateTime);
+        wrapper.orderByDesc("create_time");
         
         Page<User> result = userMapper.selectPage(page, wrapper);
         
@@ -144,11 +144,11 @@ public class GraphQLService {
     
     private Result<Object> queryExamRecords(GraphQLQueryDTO queryDTO) {
         Page<ExamRecord> page = new Page<>(queryDTO.getPageNum(), queryDTO.getPageSize());
-        LambdaQueryWrapper<ExamRecord> wrapper = new LambdaQueryWrapper<>();
+        QueryWrapper<ExamRecord> wrapper = new QueryWrapper<>();
         
         applyWhereCondition(wrapper, queryDTO.getWhere(), ExamRecord.class);
         applyOrderBy(wrapper, queryDTO.getOrderBy(), ExamRecord.class);
-        wrapper.orderByDesc(ExamRecord::getCreateTime);
+        wrapper.orderByDesc("create_time");
         
         Page<ExamRecord> result = examRecordMapper.selectPage(page, wrapper);
         
@@ -168,11 +168,11 @@ public class GraphQLService {
     
     private Result<Object> queryExamTemplates(GraphQLQueryDTO queryDTO) {
         Page<ExamTemplate> page = new Page<>(queryDTO.getPageNum(), queryDTO.getPageSize());
-        LambdaQueryWrapper<ExamTemplate> wrapper = new LambdaQueryWrapper<>();
+        QueryWrapper<ExamTemplate> wrapper = new QueryWrapper<>();
         
         applyWhereCondition(wrapper, queryDTO.getWhere(), ExamTemplate.class);
         applyOrderBy(wrapper, queryDTO.getOrderBy(), ExamTemplate.class);
-        wrapper.orderByDesc(ExamTemplate::getCreateTime);
+        wrapper.orderByDesc("create_time");
         
         Page<ExamTemplate> result = examTemplateMapper.selectPage(page, wrapper);
         
@@ -192,11 +192,11 @@ public class GraphQLService {
     
     private Result<Object> queryQuestionCategories(GraphQLQueryDTO queryDTO) {
         Page<QuestionCategory> page = new Page<>(queryDTO.getPageNum(), queryDTO.getPageSize());
-        LambdaQueryWrapper<QuestionCategory> wrapper = new LambdaQueryWrapper<>();
+        QueryWrapper<QuestionCategory> wrapper = new QueryWrapper<>();
         
         applyWhereCondition(wrapper, queryDTO.getWhere(), QuestionCategory.class);
         applyOrderBy(wrapper, queryDTO.getOrderBy(), QuestionCategory.class);
-        wrapper.orderByDesc(QuestionCategory::getCreateTime);
+        wrapper.orderByDesc("create_time");
         
         Page<QuestionCategory> result = questionCategoryMapper.selectPage(page, wrapper);
         
@@ -216,11 +216,11 @@ public class GraphQLService {
     
     private Result<Object> queryOperationLogs(GraphQLQueryDTO queryDTO) {
         Page<OperationLog> page = new Page<>(queryDTO.getPageNum(), queryDTO.getPageSize());
-        LambdaQueryWrapper<OperationLog> wrapper = new LambdaQueryWrapper<>();
+        QueryWrapper<OperationLog> wrapper = new QueryWrapper<>();
         
         applyWhereCondition(wrapper, queryDTO.getWhere(), OperationLog.class);
         applyOrderBy(wrapper, queryDTO.getOrderBy(), OperationLog.class);
-        wrapper.orderByDesc(OperationLog::getCreateTime);
+        wrapper.orderByDesc("create_time");
         
         Page<OperationLog> result = operationLogMapper.selectPage(page, wrapper);
         
@@ -240,11 +240,11 @@ public class GraphQLService {
     
     private Result<Object> queryRequestLogs(GraphQLQueryDTO queryDTO) {
         Page<RequestLog> page = new Page<>(queryDTO.getPageNum(), queryDTO.getPageSize());
-        LambdaQueryWrapper<RequestLog> wrapper = new LambdaQueryWrapper<>();
+        QueryWrapper<RequestLog> wrapper = new QueryWrapper<>();
         
         applyWhereCondition(wrapper, queryDTO.getWhere(), RequestLog.class);
         applyOrderBy(wrapper, queryDTO.getOrderBy(), RequestLog.class);
-        wrapper.orderByDesc(RequestLog::getCreateTime);
+        wrapper.orderByDesc("create_time");
         
         Page<RequestLog> result = requestLogMapper.selectPage(page, wrapper);
         
@@ -263,7 +263,7 @@ public class GraphQLService {
     }
     
     @SuppressWarnings("unchecked")
-    private <T> void applyWhereCondition(LambdaQueryWrapper<T> wrapper, Map<String, Object> where, Class<T> entityClass) {
+    private <T> void applyWhereCondition(QueryWrapper<T> wrapper, Map<String, Object> where, Class<T> entityClass) {
         if (where == null || where.isEmpty()) {
             return;
         }
@@ -280,6 +280,8 @@ public class GraphQLService {
                 continue;
             }
             
+            String columnName = camelToUnderline(field);
+            
             if (value instanceof Map) {
                 Map<String, Object> opMap = (Map<String, Object>) value;
                 for (Map.Entry<String, Object> opEntry : opMap.entrySet()) {
@@ -287,35 +289,17 @@ public class GraphQLService {
                     Object opValue = opEntry.getValue();
                     
                     try {
-                        Field declaredField = entityClass.getDeclaredField(field);
-                        java.lang.reflect.Method method = wrapper.getClass().getMethod(
-                            getOperatorMethod(operator), 
-                            com.baomidou.mybatisplus.core.conditions.SFunction.class, 
-                            Object.class
-                        );
-                        
-                        com.baomidou.mybatisplus.core.conditions.SFunction<T, ?> columnFunction = 
-                            (com.baomidou.mybatisplus.core.conditions.SFunction<T, ?>) 
-                                com.baomidou.mybatisplus.core.toolkit.LambdaUtils.getColumnFunction(
-                                    entityClass, field, true);
-                        
-                        method.invoke(wrapper, columnFunction, opValue);
+                        applyOperator(wrapper, columnName, operator, opValue);
                     } catch (Exception e) {
                         log.warn("应用查询条件失败: field={}, operator={}", field, operator, e);
                     }
                 }
             } else {
                 try {
-                    Field declaredField = entityClass.getDeclaredField(field);
-                    com.baomidou.mybatisplus.core.conditions.SFunction<T, ?> columnFunction = 
-                        (com.baomidou.mybatisplus.core.conditions.SFunction<T, ?>) 
-                            com.baomidou.mybatisplus.core.toolkit.LambdaUtils.getColumnFunction(
-                                entityClass, field, true);
-                    
                     if (value instanceof Collection) {
-                        wrapper.in(columnFunction, (Collection<?>) value);
+                        wrapper.in(columnName, (Collection<?>) value);
                     } else if (value != null) {
-                        wrapper.eq(columnFunction, value);
+                        wrapper.eq(columnName, value);
                     }
                 } catch (Exception e) {
                     log.warn("应用查询条件失败: field={}", field, e);
@@ -324,23 +308,47 @@ public class GraphQLService {
         }
     }
     
-    private String getOperatorMethod(String operator) {
-        return switch (operator.toLowerCase()) {
-            case "eq" -> "eq";
-            case "ne" -> "ne";
-            case "gt" -> "gt";
-            case "gte", "ge" -> "ge";
-            case "lt" -> "lt";
-            case "lte", "le" -> "le";
-            case "like" -> "like";
-            case "in" -> "in";
-            case "between" -> "between";
-            default -> "eq";
-        };
+    private <T> void applyOperator(QueryWrapper<T> wrapper, String columnName, String operator, Object value) {
+        switch (operator.toLowerCase()) {
+            case "eq" -> wrapper.eq(columnName, value);
+            case "ne" -> wrapper.ne(columnName, value);
+            case "gt" -> wrapper.gt(columnName, value);
+            case "gte", "ge" -> wrapper.ge(columnName, value);
+            case "lt" -> wrapper.lt(columnName, value);
+            case "lte", "le" -> wrapper.le(columnName, value);
+            case "like" -> wrapper.like(columnName, value);
+            case "in" -> {
+                if (value instanceof Collection) {
+                    wrapper.in(columnName, (Collection<?>) value);
+                }
+            }
+            case "between" -> {
+                if (value instanceof List && ((List<?>) value).size() >= 2) {
+                    List<?> list = (List<?>) value;
+                    wrapper.between(columnName, list.get(0), list.get(1));
+                }
+            }
+            default -> wrapper.eq(columnName, value);
+        }
     }
     
-    @SuppressWarnings("unchecked")
-    private <T> void applyOrderBy(LambdaQueryWrapper<T> wrapper, 
+    private String camelToUnderline(String str) {
+        if (str == null || str.isEmpty()) {
+            return str;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < str.length(); i++) {
+            char c = str.charAt(i);
+            if (Character.isUpperCase(c)) {
+                sb.append('_').append(Character.toLowerCase(c));
+            } else {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
+    }
+    
+    private <T> void applyOrderBy(QueryWrapper<T> wrapper, 
                                     List<GraphQLQueryDTO.OrderBy> orderByList, 
                                     Class<T> entityClass) {
         if (orderByList == null || orderByList.isEmpty()) {
@@ -357,19 +365,12 @@ public class GraphQLService {
                 continue;
             }
             
-            try {
-                com.baomidou.mybatisplus.core.conditions.SFunction<T, ?> columnFunction = 
-                    (com.baomidou.mybatisplus.core.conditions.SFunction<T, ?>) 
-                        com.baomidou.mybatisplus.core.toolkit.LambdaUtils.getColumnFunction(
-                            entityClass, field, true);
-                
-                if ("desc".equalsIgnoreCase(orderBy.getDirection())) {
-                    wrapper.orderByDesc(columnFunction);
-                } else {
-                    wrapper.orderByAsc(columnFunction);
-                }
-            } catch (Exception e) {
-                log.warn("应用排序条件失败: field={}", field, e);
+            String columnName = camelToUnderline(field);
+            
+            if ("desc".equalsIgnoreCase(orderBy.getDirection())) {
+                wrapper.orderByDesc(columnName);
+            } else {
+                wrapper.orderByAsc(columnName);
             }
         }
     }
