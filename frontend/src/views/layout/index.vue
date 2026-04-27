@@ -48,7 +48,7 @@
             <span>首页</span>
           </el-menu-item>
           
-          <template v-if="userStore.isTeacher()">
+          <template v-if="userStore.isTeacher">
             <el-menu-item index="/question">
               <el-icon><Collection /></el-icon>
               <span>题库管理</span>
@@ -69,13 +69,13 @@
               <el-icon><DataAnalysis /></el-icon>
               <span>成绩统计</span>
             </el-menu-item>
-            <el-menu-item v-if="userStore.isAdmin()" index="/logs">
+            <el-menu-item v-if="userStore.isAdmin" index="/log">
               <el-icon><Document /></el-icon>
               <span>日志管理</span>
             </el-menu-item>
           </template>
           
-          <template v-if="userStore.isStudent()">
+          <template v-if="userStore.isStudent">
             <el-menu-item index="/exam-list">
               <el-icon><EditPen /></el-icon>
               <span>在线考试</span>
