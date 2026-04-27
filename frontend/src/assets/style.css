@@ -1,12 +1,74 @@
+:root {
+  --bg-color: #f0f2f5;
+  --card-bg-color: #ffffff;
+  --text-color: #303133;
+  --text-secondary-color: #606266;
+  --text-tertiary-color: #909399;
+  --border-color: #dcdfe6;
+  --border-light-color: #e4e7ed;
+  --shadow-color: rgba(0, 0, 0, 0.1);
+  --header-bg-color: #ffffff;
+  --header-shadow: 0 1px 4px rgba(0, 21, 41, 0.08);
+  --sidebar-bg-color: #304156;
+  --sidebar-text-color: #bfcbd9;
+  --sidebar-active-color: #409eff;
+  --primary-color: #409eff;
+  --success-color: #67c23a;
+  --warning-color: #e6a23c;
+  --danger-color: #f56c6c;
+  --info-color: #909399;
+  --hover-bg-color: #ecf5ff;
+  --active-bg-color: #409eff;
+  --tag-bg-color: #e6f7ff;
+  --tag-text-color: #1890ff;
+  --input-bg-color: #ffffff;
+  --input-text-color: #606266;
+  --table-bg-color: #ffffff;
+  --table-stripe-bg: #fafafa;
+  --rule-item-bg: #f5f7fa;
+}
+
+html.dark {
+  --bg-color: #1e1e1e;
+  --card-bg-color: #2d2d2d;
+  --text-color: #e0e0e0;
+  --text-secondary-color: #b0b0b0;
+  --text-tertiary-color: #808080;
+  --border-color: #404040;
+  --border-light-color: #505050;
+  --shadow-color: rgba(0, 0, 0, 0.3);
+  --header-bg-color: #2d2d2d;
+  --header-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  --sidebar-bg-color: #1a1a2e;
+  --sidebar-text-color: #a0a0b0;
+  --sidebar-active-color: #64b5f6;
+  --primary-color: #64b5f6;
+  --success-color: #81c784;
+  --warning-color: #ffb74d;
+  --danger-color: #e57373;
+  --info-color: #90a4ae;
+  --hover-bg-color: rgba(100, 181, 246, 0.2);
+  --active-bg-color: #64b5f6;
+  --tag-bg-color: rgba(100, 181, 246, 0.2);
+  --tag-text-color: #64b5f6;
+  --input-bg-color: #3d3d3d;
+  --input-text-color: #e0e0e0;
+  --table-bg-color: #2d2d2d;
+  --table-stripe-bg: #353535;
+  --rule-item-bg: #353535;
+}
+
 .el-main {
-  background-color: #f0f2f5;
+  background-color: var(--bg-color);
   min-height: calc(100vh - 60px);
+  transition: background-color 0.3s ease;
 }
 
 .card-container {
-  background: #fff;
+  background: var(--card-bg-color);
   border-radius: 4px;
   padding: 20px;
+  transition: background-color 0.3s ease;
 }
 
 .mb-20 {
@@ -46,33 +108,38 @@
   font-weight: 500;
   margin-bottom: 16px;
   line-height: 1.6;
+  color: var(--text-color);
+  transition: color 0.3s ease;
 }
 
 .exam-option {
   padding: 12px 16px;
   margin-bottom: 8px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--border-color);
   border-radius: 4px;
   cursor: pointer;
   transition: all 0.2s;
+  background-color: var(--card-bg-color);
+  color: var(--text-color);
 }
 
 .exam-option:hover {
-  border-color: #409eff;
-  background-color: #ecf5ff;
+  border-color: var(--primary-color);
+  background-color: var(--hover-bg-color);
 }
 
 .exam-option.selected {
-  border-color: #409eff;
-  background-color: #ecf5ff;
+  border-color: var(--primary-color);
+  background-color: var(--hover-bg-color);
 }
 
 .question-card {
-  background: #fff;
+  background: var(--card-bg-color);
   border-radius: 8px;
   padding: 24px;
   margin-bottom: 20px;
-  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+  box-shadow: 0 2px 12px 0 var(--shadow-color);
+  transition: all 0.3s ease;
 }
 
 .question-number {
@@ -81,21 +148,23 @@
   height: 28px;
   line-height: 28px;
   text-align: center;
-  background: #409eff;
+  background: var(--primary-color);
   color: #fff;
   border-radius: 50%;
   margin-right: 8px;
   font-size: 14px;
+  transition: background-color 0.3s ease;
 }
 
 .question-type-tag {
   display: inline-block;
   padding: 2px 8px;
-  background: #e6f7ff;
-  color: #1890ff;
+  background: var(--tag-bg-color);
+  color: var(--tag-text-color);
   border-radius: 4px;
   font-size: 12px;
   margin-right: 8px;
+  transition: all 0.3s ease;
 }
 
 .nav-dot {
@@ -104,27 +173,29 @@
   height: 32px;
   line-height: 32px;
   text-align: center;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--border-color);
   border-radius: 4px;
   margin: 4px;
   cursor: pointer;
   transition: all 0.2s;
+  background-color: var(--card-bg-color);
+  color: var(--text-color);
 }
 
 .nav-dot:hover {
-  border-color: #409eff;
+  border-color: var(--primary-color);
 }
 
 .nav-dot.current {
-  background: #409eff;
+  background: var(--primary-color);
   color: #fff;
-  border-color: #409eff;
+  border-color: var(--primary-color);
 }
 
 .nav-dot.answered {
-  background: #67c23a;
+  background: var(--success-color);
   color: #fff;
-  border-color: #67c23a;
+  border-color: var(--success-color);
 }
 
 .stat-card {
@@ -161,6 +232,9 @@
   text-align: center;
   font-size: 16px;
   padding: 0 30px;
+  background-color: var(--input-bg-color);
+  color: var(--input-text-color);
+  transition: all 0.3s ease;
 }
 
 .rule-input-number .el-input-number__decrease,
@@ -175,9 +249,10 @@
 .rule-item-container {
   margin-bottom: 16px;
   padding: 16px;
-  background: #f5f7fa;
+  background: var(--rule-item-bg);
   border-radius: 4px;
   overflow: hidden;
+  transition: background-color 0.3s ease;
 }
 
 .rule-form-item {
@@ -187,6 +262,7 @@
 .rule-form-item .el-form-item__label {
   width: 70px !important;
   padding: 0 8px 0 0;
+  color: var(--text-color);
 }
 
 .rule-form-item .el-form-item__content {
@@ -209,4 +285,138 @@
 
 .left-tabs .el-tabs__nav-wrap::after {
   background-color: transparent;
+}
+
+.el-header {
+  background: var(--header-bg-color) !important;
+  box-shadow: var(--header-shadow) !important;
+  transition: all 0.3s ease !important;
+}
+
+.el-aside {
+  background: var(--sidebar-bg-color) !important;
+  transition: background-color 0.3s ease !important;
+}
+
+.el-menu {
+  background-color: var(--sidebar-bg-color) !important;
+  transition: background-color 0.3s ease !important;
+}
+
+.el-menu-item {
+  color: var(--sidebar-text-color) !important;
+  transition: all 0.3s ease !important;
+}
+
+.el-menu-item:hover {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.el-menu-item.is-active {
+  color: var(--sidebar-active-color) !important;
+  background-color: rgba(100, 181, 246, 0.1) !important;
+}
+
+.el-card {
+  background-color: var(--card-bg-color) !important;
+  color: var(--text-color) !important;
+  transition: all 0.3s ease !important;
+}
+
+.el-card__header {
+  border-bottom-color: var(--border-light-color) !important;
+  color: var(--text-color) !important;
+  transition: all 0.3s ease !important;
+}
+
+.el-table {
+  background-color: var(--table-bg-color) !important;
+  color: var(--text-color) !important;
+  transition: all 0.3s ease !important;
+}
+
+.el-table th {
+  background-color: var(--table-bg-color) !important;
+  color: var(--text-secondary-color) !important;
+  transition: all 0.3s ease !important;
+}
+
+.el-table td {
+  background-color: var(--table-bg-color) !important;
+  border-bottom-color: var(--border-light-color) !important;
+  transition: all 0.3s ease !important;
+}
+
+.el-table--striped .el-table__body tr.el-table__row--striped td {
+  background-color: var(--table-stripe-bg) !important;
+  transition: background-color 0.3s ease !important;
+}
+
+.el-input__wrapper {
+  background-color: var(--input-bg-color) !important;
+  box-shadow: 0 0 0 1px var(--border-color) inset !important;
+  transition: all 0.3s ease !important;
+}
+
+.el-input__inner {
+  color: var(--input-text-color) !important;
+  transition: color 0.3s ease !important;
+}
+
+.el-select__wrapper {
+  background-color: var(--input-bg-color) !important;
+  box-shadow: 0 0 0 1px var(--border-color) inset !important;
+  transition: all 0.3s ease !important;
+}
+
+.el-select-dropdown {
+  background-color: var(--card-bg-color) !important;
+  border-color: var(--border-color) !important;
+  transition: all 0.3s ease !important;
+}
+
+.el-select-dropdown__item {
+  color: var(--text-color) !important;
+  transition: all 0.3s ease !important;
+}
+
+.el-select-dropdown__item.hover,
+.el-select-dropdown__item:hover {
+  background-color: var(--hover-bg-color) !important;
+}
+
+.el-select-dropdown__item.selected {
+  color: var(--primary-color) !important;
+  font-weight: bold;
+}
+
+.el-form-item__label {
+  color: var(--text-color) !important;
+  transition: color 0.3s ease !important;
+}
+
+.theme-toggle-btn {
+  margin-right: 16px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 50%;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.theme-toggle-btn:hover {
+  background: var(--hover-bg-color);
+}
+
+.theme-toggle-btn .el-icon {
+  font-size: 20px;
+  color: var(--text-secondary-color);
+}
+
+html.dark .theme-toggle-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
 }

@@ -48,4 +48,26 @@ public class StatisticsController {
     public Result<Map<String, Object>> getWrongQuestionAnalysis(@AuthenticationPrincipal UserPrincipal user) {
         return statisticsService.getWrongQuestionAnalysis(user);
     }
+    
+    @GetMapping("/personal-trend")
+    public Result<Map<String, Object>> getPersonalScoreTrend(
+            @AuthenticationPrincipal UserPrincipal user,
+            @RequestParam(defaultValue = "30") int days) {
+        return statisticsService.getPersonalScoreTrend(user, days);
+    }
+    
+    @GetMapping("/class-trend")
+    @PreAuthorize("hasAnyRole('ADMIN','TEACHER')")
+    public Result<Map<String, Object>> getClassScoreTrend(
+            @RequestParam(required = false) Long classId,
+            @RequestParam(required = false) Long examTemplateId,
+            @RequestParam(defaultValue = "30") int days) {
+        return statisticsService.getClassScoreTrend(classId, examTemplateId, days);
+    }
+    
+    @GetMapping("/exam-analysis/{examId}")
+    @PreAuthorize("hasAnyRole('ADMIN','TEACHER')")
+    public Result<Map<String, Object>> getExamAnalysis(@PathVariable Long examId) {
+        return statisticsService.getExamAnalysis(examId);
+    }
 }
