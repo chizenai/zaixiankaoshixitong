@@ -75,26 +75,30 @@ public class NotificationService {
     }
     
     public Result<List<Notification>> getActiveNotifications(UserPrincipal user) {
-        LocalDateTime now = LocalDateTime.now();
-        
-        LambdaQueryWrapper<Notification> wrapper = new LambdaQueryWrapper<>();
-        
-        if (user.getRole() == 1) {
-            wrapper.eq(Notification::getStatus, 1)
-                    .gt(Notification::getExpireTime, now)
-                    .orderByDesc(Notification::getCreateTime);
-        } else {
-            wrapper.eq(Notification::getStatus, 1)
-                    .gt(Notification::getExpireTime, now)
-                    .and(w -> w
-                        .isNull(Notification::getTargetClassId)
-                        .or().eq(Notification::getTargetClassId, 0)
-                    )
-                    .orderByDesc(Notification::getCreateTime);
+        try {
+            LocalDateTime now = LocalDateTime.now();
+            
+            LambdaQueryWrapper<Notification> wrapper = new LambdaQueryWrapper<>();
+            
+            if (user.getRole() == 1) {
+                wrapper.eq(Notification::getStatus, 1)
+                        .gt(Notification::getExpireTime, now)
+                        .orderByDesc(Notification::getCreateTime);
+            } else {
+                wrapper.eq(Notification::getStatus, 1)
+                        .gt(Notification::getExpireTime, now)
+                        .and(w -> w
+                            .isNull(Notification::getTargetClassId)
+                            .or().eq(Notification::getTargetClassId, 0)
+                        )
+                        .orderByDesc(Notification::getCreateTime);
+            }
+            
+            List<Notification> result = notificationMapper.selectList(wrapper);
+            return Result.success(result);
+        } catch (Exception e) {
+            return Result.success(java.util.Collections.emptyList());
         }
-        
-        List<Notification> result = notificationMapper.selectList(wrapper);
-        return Result.success(result);
     }
     
     public Result<Long> getUnreadCount(UserPrincipal user) {

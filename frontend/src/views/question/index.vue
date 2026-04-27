@@ -188,26 +188,11 @@
             :limit="1"
             :on-success="handleTitleImageSuccess"
             :on-remove="handleTitleImageRemove"
-            :on-preview="handleImagePreview"
             accept="image/*"
           >
             <el-icon><Plus /></el-icon>
           </el-upload>
-          <div class="upload-tip">支持 JPG、PNG、GIF 格式，点击上传后可选择是否裁剪</div>
-          <div class="upload-actions">
-            <el-upload
-              :limit="1"
-              :auto-upload="false"
-              :on-change="(file) => handleUploadWithCrop(file, 'title')"
-              accept="image/*"
-              :show-file-list="false"
-            >
-              <el-button size="small" type="primary">
-                <el-icon><Crop /></el-icon>
-                裁剪上传
-              </el-button>
-            </el-upload>
-          </div>
+          <div class="upload-tip">支持 JPG、PNG、GIF 格式，图片将显示在题目内容下方</div>
         </el-form-item>
         
         <el-form-item v-if="questionForm.type === 1 || questionForm.type === 2" label="选项">
@@ -247,25 +232,10 @@
             :limit="1"
             :on-success="handleAnswerImageSuccess"
             :on-remove="handleAnswerImageRemove"
-            :on-preview="handleImagePreview"
             accept="image/*"
           >
             <el-icon><Plus /></el-icon>
           </el-upload>
-          <div class="upload-actions">
-            <el-upload
-              :limit="1"
-              :auto-upload="false"
-              :on-change="(file) => handleUploadWithCrop(file, 'answer')"
-              accept="image/*"
-              :show-file-list="false"
-            >
-              <el-button size="small" type="primary">
-                <el-icon><Crop /></el-icon>
-                裁剪上传
-              </el-button>
-            </el-upload>
-          </div>
         </el-form-item>
         
         <el-form-item label="解析">
@@ -280,25 +250,10 @@
             :limit="1"
             :on-success="handleAnalysisImageSuccess"
             :on-remove="handleAnalysisImageRemove"
-            :on-preview="handleImagePreview"
             accept="image/*"
           >
             <el-icon><Plus /></el-icon>
           </el-upload>
-          <div class="upload-actions">
-            <el-upload
-              :limit="1"
-              :auto-upload="false"
-              :on-change="(file) => handleUploadWithCrop(file, 'analysis')"
-              accept="image/*"
-              :show-file-list="false"
-            >
-              <el-button size="small" type="primary">
-                <el-icon><Crop /></el-icon>
-                裁剪上传
-              </el-button>
-            </el-upload>
-          </div>
         </el-form-item>
         
         <el-row :gutter="20">
@@ -428,12 +383,6 @@
         <el-button type="primary" :loading="batchLoading" @click="handleBatchCategorySubmit">确定</el-button>
       </template>
     </el-dialog>
-    
-    <ImageCropper 
-      v-model="cropperVisible" 
-      :image-src="cropperImageSrc"
-      @crop-success="handleCropSuccess"
-    />
   </div>
 </template>
 
@@ -454,8 +403,6 @@ import {
   exportTemplate
 } from '@/api/question'
 import { toggleFavorite, checkFavorite } from '@/api/favorite'
-import ImageCropper from '@/components/ImageCropper/index.vue'
-import { uploadImage } from '@/api/upload'
 
 const loading = ref(false)
 const submitLoading = ref(false)
@@ -490,11 +437,6 @@ const batchLoading = ref(false)
 const titleImageList = ref([])
 const answerImageList = ref([])
 const analysisImageList = ref([])
-
-const cropperVisible = ref(false)
-const cropperImageSrc = ref('')
-const currentUploadTarget = ref('')
-const currentOptionIndex = ref(null)
 
 const queryForm = reactive({
   categoryId: null,
@@ -730,61 +672,6 @@ const handleOptionImageSuccess = (index, response) => {
 const handleOptionImageRemove = (index) => {
   options.value[index].image = ''
   options.value[index].imageList = []
-}
-
-const handleImagePreview = (file) => {
-  if (file.url) {
-    window.open(file.url, '_blank')
-  }
-}
-
-const handleUploadWithCrop = (file, target) => {
-  if (!file) return
-  
-  currentUploadTarget.value = target
-  currentOptionIndex.value = null
-  
-  const reader = new FileReader()
-  reader.onload = (e) => {
-    cropperImageSrc.value = e.target.result
-    cropperVisible.value = true
-  }
-  reader.readAsDataURL(file.raw)
-}
-
-const handleCropSuccess = async (result) => {
-  const { blob, name, base64 } = result
-  
-  try {
-    submitLoading.value = true
-    
-    const res = await uploadImage(blob)
-    
-    if (res.code === 200) {
-      const imageUrl = res.data
-      
-      switch (currentUploadTarget.value) {
-        case 'title':
-          questionForm.titleImage = imageUrl
-          titleImageList.value = [{ name: 'image', url: imageUrl }]
-          break
-        case 'answer':
-          questionForm.answerImage = imageUrl
-          answerImageList.value = [{ name: 'image', url: imageUrl }]
-          break
-        case 'analysis':
-          questionForm.analysisImage = imageUrl
-          analysisImageList.value = [{ name: 'image', url: imageUrl }]
-          break
-      }
-      
-      ElMessage.success('上传成功')
-    }
-  } catch (error) {
-    ElMessage.error('上传失败')
-  } finally {
-    submitLoading.value = false
-  }
 }
 
 const handleSubmit = async () => {
@@ -1079,9 +966,5 @@ onMounted(() => {
 
 .error-item:last-child {
   border-bottom: none;
-}
-
-.upload-actions {
-  margin-top: 10px;
 }
 </style>
